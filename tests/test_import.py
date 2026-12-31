@@ -161,6 +161,34 @@ added, lines = look.import_look(bad_bone, root)
 check(not added and any('Bip01 Tail' in l for l in lines), 'a bone the rig lacks is skipped and named')
 
 
+# A weapon's own scale (the look tool writes Meitou's): along its blade twice as long, its tip where the game draws it
+scaled = look_file(os.path.join(root, 'scaled.json'), parts=[{'kind': 'attached', 'item': 'Long', 'mesh': files['blade'], 'bone': 'Bip01 Prop2',
+                                                             **OFFSET, 'scale': [1, 2, 1]}])
+added, _ = look.import_look(scaled, root)
+arm.data.pose_position = 'REST'; bpy.context.view_layer.update()
+game_tip = look.bind_matrix(bind_pose['Bip01 Prop2']) @ look.game_matrix(OFFSET['position'], OFFSET['rotation']) @ \
+    Matrix.Diagonal((1, 2, 1, 1)) @ Vector(blade.verts[tip] * 10)
+check((evaluated(added[0])[tip] - blender(game_tip)).length < 1e-5, 'a weapon\'s own scale is kept')
+arm.data.pose_position = 'POSE'
+
+# The race's own body draws its head (at the game's v -1..0) from the head textures
+from blendshi import dds
+import numpy as np
+head_dds = os.path.join(root, 'data', 'character', 'test_head_d.dds')
+dds.write(np.full((8, 8, 4), 90, np.uint8), head_dds, True)
+own = look_file(os.path.join(root, 'own.json'), parts=[{'kind': 'body', 'slot': 'body', 'mesh': files['hair'],
+                                                        'textures': {'diffuse': files['diffuse'], 'normal': None, 'headDiffuse': head_dds}}])
+added, _ = look.import_look(own, root, own_body=True)
+nodes = added[0].data.materials[0].node_tree.nodes
+images = {n.image.name: n for n in nodes if n.type == 'TEX_IMAGE'}
+check(set(images) == {'test_d.dds', 'test_head_d.dds'}, f'the body has its own and its head\'s texture ({sorted(images)})')
+head_in = images['test_head_d.dds'].inputs['Vector'].links
+check(head_in and head_in[0].from_node.type == 'VECT_MATH' and head_in[0].from_node.operation == 'SUBTRACT', 'the head\'s is read one up')
+picks = [n for n in nodes if n.type == 'MIX' and n.inputs['Factor'].links and n.inputs['Factor'].links[0].from_node.type == 'MATH']
+check(len(picks) == 2 and all(n.inputs['Factor'].links[0].from_node.operation == 'GREATER_THAN' for n in picks),
+      'colour and alpha switch to the head\'s above y 1')
+bpy.data.objects['Body'].hide_set(False)
+
 def refused(path, words, what):
     try: look.import_look(path, root); check(False, what)
     except ValueError as e: check(all(w in str(e) for w in words), f'{what}: {e}')
@@ -169,6 +197,8 @@ def refused(path, words, what):
 refused(look_file(os.path.join(root, 'other.json'), format='something'), ['not a look file'], 'another file is refused')
 refused(look_file(os.path.join(root, 'newer.json'), version=2), ['newer', 'update Blendshi'], 'a newer look file is refused')
 refused(look_file(os.path.join(root, 'nobone.json'), parts=[{'kind': 'attached', 'mesh': files['blade']}]), ['bone'], 'an attached part without a bone is refused')
+refused(look_file(os.path.join(root, 'badscale.json'), parts=[{'kind': 'attached', 'mesh': files['blade'], 'bone': 'Bip01 Prop2', **OFFSET,
+                                                               'scale': [1, 2]}]), ['scale'], 'a scale that isn\'t [x, y, z] is refused')
 female = os.path.join(root, 'data', 'character', 'meshes', 'female_skeleton', 'female_skeleton.skeleton')
 fake_kenshi.write_skeleton(female)
 refused(look_file(os.path.join(root, 'female.json'), race={'id': 'test', 'name': 'Greenlander', 'sex': 'female', 'skeleton': female}),

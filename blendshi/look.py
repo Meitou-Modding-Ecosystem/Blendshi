@@ -50,6 +50,7 @@ def read(path):
             if not isinstance(p.get('bone'), str): raise ValueError(f'{what}: an attached part needs its bone')
             if not _numbers(p.get('position'), 3) or not _numbers(p.get('rotation'), 4):
                 raise ValueError(f'{what}: an attached part needs position [x, y, z] and rotation [w, x, y, z]')
+            if p.get('scale') is not None and not _numbers(p['scale'], 3): raise ValueError(f'{what}: scale must be [x, y, z]')
     return look
 
 
@@ -92,8 +93,10 @@ def to_blender(g):
 
 
 def attached_matrix(bind_pose, part):
-    """Where an attached part sits in the rig's bind pose, in Blender's space: its bone's place, then its offset from the bone."""
-    return to_blender(bind_matrix(bind_pose[part['bone']]) @ game_matrix(part['position'], part['rotation']))
+    """Where an attached part sits in the rig's bind pose, in Blender's space: its bone's place, then its offset from the bone (and its own
+    scale, when the look gives one)."""
+    scale = Matrix.Diagonal((*part['scale'], 1)) if part.get('scale') else Matrix()
+    return to_blender(bind_matrix(bind_pose[part['bone']]) @ game_matrix(part['position'], part['rotation']) @ scale)
 
 #endregion
 
@@ -138,30 +141,55 @@ def image(path, colour):
     return im
 
 
+def texture(nt, textures, key, colour):
+    """The texture's colour and alpha outputs, or None. A race's body also has a head texture (`headDiffuse`, `headNormal`): its head sits at
+    the game's v -1..0, Blender's y 1..2, and is drawn from the head texture there."""
+    def node(im, vector=None):
+        t = nt.nodes.new('ShaderNodeTexImage'); t.image = im
+        if vector: nt.links.new(vector, t.inputs['Vector'])
+        return t
+    body = image(textures.get(key), colour); head = image(textures.get('head' + key[:1].upper() + key[1:]), colour)
+    if not head:
+        if not body: return None
+        t = node(body); return t.outputs['Color'], t.outputs['Alpha']
+    uv = nt.nodes.new('ShaderNodeTexCoord').outputs['UV']
+    split = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(uv, split.inputs[0])
+    above = nt.nodes.new('ShaderNodeMath'); above.operation = 'GREATER_THAN'; above.inputs[1].default_value = 1
+    nt.links.new(split.outputs['Y'], above.inputs[0])
+    down = nt.nodes.new('ShaderNodeVectorMath'); down.operation = 'SUBTRACT'; down.inputs[1].default_value = (0, 1, 0)
+    nt.links.new(uv, down.inputs[0])
+    h = node(head, down.outputs['Vector']); b = node(body, uv) if body else None
+    out = []
+    for kind, socket in (('RGBA', 'Color'), ('FLOAT', 'Alpha')):
+        mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = kind; nt.links.new(above.outputs[0], mix.inputs['Factor'])
+        if b: nt.links.new(b.outputs[socket], mix.inputs['A'])
+        nt.links.new(h.outputs[socket], mix.inputs['B']); out.append(mix.outputs['Result'])
+    return tuple(out)
+
+
 def material(name, textures, tint=None, metal=False):
     """A material that shows the item with the game's textures: the diffuse (times the tint), its alpha as metal for a worn plate item, and
     the normal map, whose green the game stores the other way up from Blender's."""
     m = bpy.data.materials.new(name)
     if bpy.app.version < (5, 0): m.use_nodes = True
-    nt = m.node_tree; bsdf = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
-    diffuse = image((textures or {}).get('diffuse'), True)
+    nt = m.node_tree; bsdf = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); textures = textures or {}
+    diffuse = texture(nt, textures, 'diffuse', True)
     if diffuse:
-        tex = nt.nodes.new('ShaderNodeTexImage'); tex.image = diffuse; colour = tex.outputs['Color']
+        colour, alpha = diffuse
         if tint:
             mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'; mix.inputs['Factor'].default_value = 1
             mix.inputs['B'].default_value = (*tint[:3], 1); nt.links.new(colour, mix.inputs['A']); colour = mix.outputs['Result']
         nt.links.new(colour, bsdf.inputs['Base Color'])
         if metal:
             ramp = nt.nodes.new('ShaderNodeMapRange'); ramp.inputs['From Min'].default_value = METAL_NONE
-            ramp.inputs['From Max'].default_value = METAL_ALL; nt.links.new(tex.outputs['Alpha'], ramp.inputs['Value'])
+            ramp.inputs['From Max'].default_value = METAL_ALL; nt.links.new(alpha, ramp.inputs['Value'])
             nt.links.new(ramp.outputs['Result'], bsdf.inputs['Metallic'])
     elif tint: bsdf.inputs['Base Color'].default_value = (*tint[:3], 1)
-    normal = image((textures or {}).get('normal'), False)
+    normal = texture(nt, textures, 'normal', False)
     if normal:
-        tex = nt.nodes.new('ShaderNodeTexImage'); tex.image = normal
         split = nt.nodes.new('ShaderNodeSeparateColor'); join = nt.nodes.new('ShaderNodeCombineColor')
         flip = nt.nodes.new('ShaderNodeMath'); flip.operation = 'SUBTRACT'; flip.inputs[0].default_value = 1
-        nt.links.new(tex.outputs['Color'], split.inputs['Color'])
+        nt.links.new(normal[0], split.inputs['Color'])
         nt.links.new(split.outputs['Red'], join.inputs['Red']); nt.links.new(split.outputs['Green'], flip.inputs[1])
         nt.links.new(flip.outputs[0], join.inputs['Green']); nt.links.new(split.outputs['Blue'], join.inputs['Blue'])
         nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(join.outputs['Color'], nm.inputs['Color'])
