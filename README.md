@@ -60,7 +60,7 @@ blender -b $env:TEMP\rig.blend --python tests/test_bind.py
 (`tests/export_pieces.py` exports them from a file). `tests/test_helpers.py` runs the Fix the model buttons, Load fitted piece and glowing
 lenses on real models. `tests/test_bake.py` bakes made-up pieces and a high poly onto a low poly, `tests/test_import.py` imports a look on a made-up install
 (`tests/fake_kenshi.py`), `tests/test_check.py` checks made-up pieces and a blade through a clip on it, and `tests/test_race.py` sends a bound body to a stand-in race
-import: none needs a Kenshi install, and CI runs them. With `BLENDSHI_RACE_IMPORT` set to a Kenshi Races clone and `KENSHI_PATH` to Kenshi,
+import: none needs a Kenshi install, and CI runs them in Blender 4.2 and 5.0. With `BLENDSHI_RACE_IMPORT` set to a Kenshi Races clone and `KENSHI_PATH` to Kenshi,
 `tests/test_race.py` also fits the game's man through the real import and checks he comes back where he was. `tests/test_to_kenshi.py` runs `scripts/to_kenshi.py` on a rig file and compares it with ArmourImport's output.
 
 [CREDITS.md](CREDITS.md) lists whose work is in here.

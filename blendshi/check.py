@@ -254,9 +254,16 @@ def select_faults(found):
             if n != name: continue
             for _, verts, _ in by.values(): bad[list(verts)] = True
         ob.data.vertices.foreach_set('select', bad)
-        ob.data.edges.foreach_set('select', numpy.zeros(len(ob.data.edges), bool))
-        ob.data.polygons.foreach_set('select', numpy.zeros(len(ob.data.polygons), bool))
+        unselect_edges_and_faces(ob.data)
         ob.data.update()
+
+
+def unselect_edges_and_faces(me):
+    """No edge or face selected: their selection layers dropped. Writing an edge's `select` crashes Blender 5.0.1 (a read of address 0 in
+    rna_MeshEdge_select_set), and a mesh without the layers has nothing of them selected."""
+    for layer in ('.select_edge', '.select_poly'):
+        a = me.attributes.get(layer)
+        if a: me.attributes.remove(a)
 
 
 def first_fault(found):

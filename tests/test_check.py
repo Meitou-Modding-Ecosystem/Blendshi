@@ -15,7 +15,7 @@ FAIL = []
 
 
 def ok(good, what):
-    print(('ok   ' if good else 'FAIL ') + what)
+    print(('ok   ' if good else 'FAIL ') + what, flush=True)        # flushed, so a crash still shows the last check
     if not good: FAIL.append(what)
 
 
@@ -123,6 +123,8 @@ ok(not found.masks, 'with no mask on, no skin is left out')
 check.select_faults(found)
 ok(sum(v.select for v in plate.data.vertices) == 8, 'all the plate\'s corners are selected (each sinks)')
 ok(sum(v.select for v in blade.data.vertices) > 0, 'the blade\'s vertices at fault are selected')
+ok(not any(e.select for e in plate.data.edges) and not any(f.select for f in plate.data.polygons),
+   'only vertices: no edge or face is selected (writing an edge\'s selection crashes Blender 5.0.1)')
 ok(check.first_fault(found) == 11, f'it shows the worst sinking frame, the first of equals: {check.first_fault(found)}')
 ok(check.runs([3, 4, 5, 9, 12, 13]) == '3-5, 9, 12-13' and check.runs([2, 4, 6], 2) == '2-6', 'frames read as runs')
 
