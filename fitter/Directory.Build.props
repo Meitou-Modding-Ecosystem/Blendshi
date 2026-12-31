@@ -1,0 +1,3 @@
+<Project>
+  <!-- The fitter builds on its own: stops MSBuild's search for settings here. -->
+</Project>

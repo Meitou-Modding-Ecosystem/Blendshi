@@ -1,10 +1,10 @@
 # Fit as a race on a made-up install (fake_kenshi.py), no game or .NET needed: a body bound to the skeleton goes out as a .glb in the game's
-# bind pose with its joints named as a Biped's, the race import is run with the options in their order, from the Kenshi Races clone, and its
-# answer and the race's records land in a text; wrong bodies, clones and options are refused. The import here is a stand-in `dotnet` that
-# notes how it was called and writes the files the real one does.
+# bind pose with its joints named as a Biped's, the race fitter is run with the options in their order, the download's built fitter first,
+# else `dotnet run` on its project in a clone, and its answer and the race's records land in a text; wrong bodies, fitters and options are
+# refused. The fitter here is a stand-in that notes how it was called and writes the files the real one does.
 #   blender -b --factory-startup --python-exit-code 1 --python tests/test_race.py
-# With BLENDSHI_RACE_IMPORT set to a Kenshi Races clone (submodules in, .NET SDK installed) and KENSHI_PATH to a Kenshi install, it also fits
-# the game's own man through the real import and checks he comes back where he was, on the same bones.
+# With BLENDSHI_FITTER set to a built fitter (dotnet publish fitter/RaceImport) and KENSHI_PATH to a Kenshi install, it also fits the game's
+# own man through the real fitter and checks he comes back where he was, on the same bones.
 import bpy, json, os, shutil, struct, sys, tempfile, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -13,7 +13,7 @@ import blendshi
 from blendshi import bind, game, glb, race, rig
 
 FAIL = []
-REAL_CLONE, REAL_KENSHI = os.environ.get('BLENDSHI_RACE_IMPORT'), os.environ.get('KENSHI_PATH')
+REAL_FITTER, REAL_KENSHI = os.environ.get('BLENDSHI_FITTER'), os.environ.get('KENSHI_PATH')
 
 
 def check(ok, what):
@@ -50,35 +50,44 @@ def own_body(name, image):
     return ob
 
 
-def fake_dotnet(folder):
-    """A `dotnet` that notes its arguments, where it ran and the body it got, then writes the import's files (or fails when the stem says so)."""
-    script = os.path.join(folder, 'fake_dotnet.py')
-    with open(script, 'w') as f:
-        f.write('''import json, os, shutil, sys
-args = sys.argv[1:]; i = args.index('--'); body, kenshi, out, stem = args[i + 1:i + 5]
+FAKE = '''import json, os, shutil, sys
+args = sys.argv[1:]; i = args.index('--') if '--' in args else -1; body, kenshi, out, stem = args[i + 1:i + 5]
 here = os.path.dirname(os.path.abspath(__file__))
 shutil.copy(body, os.path.join(here, 'got.glb'))
 json.dump({'args': args, 'cwd': os.getcwd()}, open(os.path.join(here, 'called.json'), 'w'))
 if stem == 'broken': print('Race import failed: test/no skinned mesh', file=sys.stderr); sys.exit(1)
 for f in (stem + '.mesh', stem + '_d.dds', stem + '_parts.png'): open(os.path.join(out, f), 'wb').write(b'x')
 print('Race body ' + stem + ' (male_skeleton.skeleton): 24 vertices')
-''')
+'''
+
+
+def fake_program(path, mode=0o755):
+    """A program at path (a shell script; a .cmd beside it on Windows) running the stand-in fitter, which notes its arguments, where it ran
+    and the body it got in its folder."""
+    folder = os.path.dirname(path); os.makedirs(folder, exist_ok=True)
+    script = os.path.join(folder, 'fake_fitter.py')
+    with open(script, 'w') as f: f.write(FAKE)
     if os.name == 'nt':
-        with open(os.path.join(folder, 'dotnet.cmd'), 'w') as f: f.write(f'@"{sys.executable}" "{script}" %*\n')
+        with open(path + '.cmd', 'w') as f: f.write(f'@"{sys.executable}" "{script}" %*\n')
     else:
-        path = os.path.join(folder, 'dotnet')
         with open(path, 'w') as f: f.write(f'#!/bin/sh\nexec "{sys.executable}" "{script}" "$@"\n')
-        os.chmod(path, 0o755)
+        os.chmod(path, mode)
+    return folder
+
+
+def fake_dotnet(folder):
+    """A `dotnet` on PATH that runs the stand-in fitter."""
+    fake_program(os.path.join(folder, 'dotnet'))
     os.environ['PATH'] = folder + os.pathsep + os.environ.get('PATH', '')
 
 
-def fake_clone(folder, submodules=True):
-    """A folder laid out as a Kenshi Races clone (the import's project, the submodules)."""
-    for parts in (race.PROJECT, *(race.SUBMODULES if submodules else ())):
-        path = os.path.join(folder, *parts)
-        if '.' in parts[-1]: os.makedirs(os.path.dirname(path), exist_ok=True); open(path, 'w').close()
-        else: os.makedirs(path, exist_ok=True)
-    return folder
+def fake_clone(folder, engine=True):
+    """A folder laid out as a clone of this repo: the add-on, the fitter's project and (unless not) the engine submodule. Returns the
+    add-on's folder."""
+    for parts in (race.SOURCE, *((race.ENGINE,) if engine else ())):
+        path = os.path.join(folder, *parts); os.makedirs(os.path.dirname(path), exist_ok=True); open(path, 'w').close()
+    os.makedirs(os.path.join(folder, 'blendshi'), exist_ok=True)
+    return os.path.join(folder, 'blendshi')
 
 
 def called(bin_dir): return json.load(open(os.path.join(bin_dir, 'called.json')))
@@ -116,13 +125,21 @@ check(race.options('female', 0.5, {'palms', 'headless'}, 'neck=0.7  attach="C:\\
       ['female', '0.5', 'headless', 'palms', 'neck=0.7', 'attach=C:\\My parts\\horns.glb', 'attach=D:\\p q.glb'],
       f'options in order, paths with spaces kept whole: {race.options("female", 0.5, {"palms", "headless"}, "neck=0.7")}')
 work = tempfile.mkdtemp(prefix='blendshi-race-test-')
-check('No Kenshi Races clone' in race.clone_problem(os.path.join(work, 'nothing')), 'no clone is refused')
-half = fake_clone(os.path.join(work, 'half'), submodules=False)
-check('git submodule update --init --recursive' in race.clone_problem(half), 'a clone without its submodules says how to get them')
-clone = fake_clone(os.path.join(work, 'KenshiRaces'))
-check(race.clone_problem(clone) is None, 'a clone with its submodules is taken')
-os.environ['KENSHI_RACES_PATH'] = clone
-check(race.find_clone('') == clone and race.find_clone(half) == half, 'the clone is the preference, else KENSHI_RACES_PATH')
+check(race.find_fitter(os.path.join(work, 'nothing')) is None and 'Blendshi download for your system' in race.fitter_problem(None),
+      'no fitter is refused, saying which download has one')
+half = fake_clone(os.path.join(work, 'half'), engine=False)
+check(race.find_fitter(half) == ('source', os.path.join(work, 'half', *race.SOURCE)), 'a clone\'s fitter project is found beside the add-on')
+check('git submodule update --init' in race.fitter_problem(race.find_fitter(half)), 'a clone without its engine says how to get it')
+clone = fake_clone(os.path.join(work, 'Blendshi'))
+source = race.find_fitter(clone)
+addon = os.path.join(work, 'addon'); os.makedirs(addon)
+built_dir = fake_program(os.path.join(addon, race.BUILT, race.exe_name()), mode=0o644)   # an extension's zip keeps no modes
+built = race.find_fitter(addon)
+check(built == ('built', os.path.join(addon, race.BUILT, race.exe_name())) and race.fitter_problem(built) is None,
+      'the download\'s built fitter is found and needs nothing else')
+fake_program(os.path.join(work, 'Blendshi', 'blendshi', race.BUILT, race.exe_name()))
+check(race.find_fitter(clone)[0] == 'built', 'a built fitter comes before the source')
+shutil.rmtree(os.path.join(work, 'Blendshi', 'blendshi', race.BUILT))
 check(race.mod_folder(os.path.join(work, 'MyMod', 'items', 'races')) == 'MyMod' and race.mod_folder(work) == 'MyMod',
       'the mod\'s folder is read from <Mod>/items/races')
 check(race.race_name('mymod_Crab_Queen') == 'crabqueen' and race.race_name('naga') == 'naga', 'the race\'s name is one lowercase word')
@@ -170,66 +187,75 @@ plain = own_body('plain', None)
 try: race.export_body(plain, arm, os.path.join(work, 'plain.glb')); check(False, 'a body with no colour image is refused')
 except ValueError as e: check('base colour image' in str(e), 'a body with no colour image is refused, saying what to give it')
 
-# The import: run from the clone with the options in order, its answer and the race's records in the text.
+# The built fitter: run with the options in order, in a folder of its own, its answer and the race's records in the text.
+out = os.path.join(work, 'MyMod', 'items', 'races')
+if os.name != 'nt':
+    code, output, written = race.fit(ob, arm, built, root, out, 'mymod_crab', race.options('male', 1, {'headless'}))
+    c = called(built_dir)
+    check(code == 0 and 'Race body mymod_crab' in output, f'the fitter ran: {code} {output.strip()}')
+    check(os.access(built[1], os.X_OK), 'the built fitter is made runnable')
+    check(c['args'][1:] == [root, out, 'mymod_crab', 'male', 'headless'], f'the body, the install, the folder, the stem and the options: {c["args"]}')
+    check(os.path.basename(os.path.realpath(c['cwd'])).startswith('blendshi-race-'), 'it runs in a folder of its own')
+    check(c['args'][0].endswith('mymod_crab.glb') and not os.path.exists(os.path.dirname(c['args'][0])), 'the body\'s .glb is gone after')
+    check(joints_of(os.path.join(built_dir, 'got.glb'))[2] == joints, 'the fitter got the body as exported')
+    check(written == ['mymod_crab.mesh', 'mymod_crab_d.dds', 'mymod_crab_parts.png'], f'the files written are named: {written}')
+    text = bpy.data.texts[race.TEXT].as_string()
+    check('Race body mymod_crab' in text and 'Wrote into' in text, 'the text has the fitter\'s answer')
+    check('new("crab", "30-MyMod.mod"' in text and 'new RaceBody("MyMod", "mymod_crab", NormalMap: false, HumanHead: true)' in text
+          and 'Female: null' in text and 'new RaceCharacter("crab", "31-MyMod.mod", Female: false)' in text,
+          'and the race\'s records, its mod folder, normal map and human head as written')
+
+# From a clone: dotnet run on its fitter project.
 bin_dir = os.path.join(work, 'bin'); os.makedirs(bin_dir)
 fake_dotnet(bin_dir)
-out = os.path.join(work, 'MyMod', 'items', 'races')
-code, output, written = race.fit(ob, arm, clone, root, out, 'mymod_crab', race.options('male', 1, {'headless'}))
-c = called(bin_dir)
-i = c['args'].index('--')
-check(code == 0 and 'Race body mymod_crab' in output, f'the import ran: {code} {output.strip()}')
-check(c['args'][:i] == ['run', '--project', os.path.join(clone, *race.PROJECT), '-c', 'Release'], f'dotnet run on the clone\'s RaceImport: {c["args"][:i]}')
-check(c['args'][i + 2:] == [root, out, 'mymod_crab', 'male', 'headless'], f'then the install, the folder, the stem and the options: {c["args"][i + 2:]}')
-check(os.path.realpath(c['cwd']) == os.path.realpath(clone), 'it runs in the clone')
-check(c['args'][i + 1].endswith('mymod_crab.glb') and not os.path.exists(os.path.dirname(c['args'][i + 1])), 'the body\'s .glb is gone after')
-check(joints_of(os.path.join(bin_dir, 'got.glb'))[2] == joints, 'the import got the body as exported')
-check(written == ['mymod_crab.mesh', 'mymod_crab_d.dds', 'mymod_crab_parts.png'], f'the files written are named: {written}')
-text = bpy.data.texts[race.TEXT].as_string()
-check('Race body mymod_crab' in text and 'Wrote into' in text, 'the text has the import\'s answer')
-check('new("crab", "30-MyMod.mod"' in text and 'new RaceBody("MyMod", "mymod_crab", NormalMap: false, HumanHead: true)' in text
-      and 'Female: null' in text and 'new RaceCharacter("crab", "31-MyMod.mod", Female: false)' in text,
-      'and the race\'s records, its mod folder, normal map and human head as written')
-code, output, written = race.fit(ob, arm, clone, root, out, 'broken', race.options())
+code, output, written = race.fit(ob, arm, source, root, out, 'mymod_crab', race.options('male', 1, {'headless'}))
+c = called(bin_dir); i = c['args'].index('--')
+check(code == 0 and c['args'][:i] == ['run', '--project', source[1], '-c', 'Release'], f'dotnet run on the clone\'s fitter: {c["args"][:i]}')
+check(c['args'][i + 2:] == [root, out, 'mymod_crab', 'male', 'headless'], f'then the same arguments: {c["args"][i + 2:]}')
+code, output, written = race.fit(ob, arm, source, root, out, 'broken', race.options())
 text = bpy.data.texts[race.TEXT].as_string()
 check(code == 1 and 'no skinned mesh' in output and 'exit code 1' in text and 'RaceBody' not in text and written == [],
-      'a failed import says so, with no records')
+      'a failed fit says so, with no records')
 for bad, why in (('my race', 'letters, digits'), ('', 'letters, digits')):
-    try: race.fit(ob, arm, clone, root, out, bad, race.options()); check(False, f'stem {bad!r} is refused')
+    try: race.fit(ob, arm, source, root, out, bad, race.options()); check(False, f'stem {bad!r} is refused')
     except ValueError as e: check(why in str(e), f'stem {bad!r} is refused')
-try: race.fit(ob, arm, half, root, out, 'x', race.options()); check(False, 'a clone without submodules stops the fit')
-except ValueError as e: check('submodule' in str(e), 'a clone without submodules stops the fit before anything is written')
+try: race.fit(ob, arm, race.find_fitter(half), root, out, 'x', race.options()); check(False, 'a clone without its engine stops the fit')
+except ValueError as e: check('submodule' in str(e), 'a clone without its engine stops the fit before anything is written')
+try: race.fit(ob, arm, None, root, out, 'x', race.options()); check(False, 'no fitter stops the fit')
+except ValueError as e: check('download' in str(e), 'no fitter stops the fit')
 
 # The button, as the panel runs it (in the background it waits for the import).
 os.environ['KENSHI_PATH'] = root
+race.HERE = clone
 for o in bpy.context.view_layer.objects: o.select_set(False)
 ob.select_set(True); bpy.context.view_layer.objects.active = ob
 result = bpy.ops.blendshi.fit_race(directory=out, stem='mymod_crabqueen', rig='female', slim=0.5, palms=True, more='neck=0.7')
 c = called(bin_dir); i = c['args'].index('--')
 check(result == {'FINISHED'} and c['args'][i + 2:] == [root, out, 'mymod_crabqueen', 'female', '0.5', 'palms', 'neck=0.7'],
-      f'the button runs the import with its settings: {result} {c["args"][i + 2:]}')
+      f'the button runs the fitter with its settings: {result} {c["args"][i + 2:]}')
 text = bpy.data.texts[race.TEXT].as_string()
 check('Male: null, Female: new RaceBody("MyMod", "mymod_crabqueen", NormalMap: false)' in text and 'Female: true' in text,
       'a female body\'s records make a woman')
 try: bpy.ops.blendshi.fit_race(directory=out, stem='broken'); check(False, 'the button stops on a failed import')
-except RuntimeError as e: check('The race import failed' in str(e) and 'no skinned mesh' in str(e), f'the button stops on a failed import: {e}')
+except RuntimeError as e: check('The race fitter failed' in str(e) and 'no skinned mesh' in str(e), f'the button stops on a failed import: {e}')
 
-real = REAL_CLONE
+real = REAL_FITTER
 if real:
-    # The game's own man through the real import: what comes back is the man, on his own bones.
+    # The game's own man through the real fitter: what comes back is the man, on his own bones.
     import numpy
     from blendshi.motionlab.ogre.load import load_mesh
     os.environ['PATH'] = os.environ['PATH'].split(os.pathsep, 1)[1]
     if REAL_KENSHI: os.environ['KENSHI_PATH'] = REAL_KENSHI
     else: os.environ.pop('KENSHI_PATH', None)
     kenshi = game.find('')
-    check(race.clone_problem(real) is None and kenshi is not None, f'the real clone and install are there: {real}, {kenshi}')
+    check(os.path.isfile(real) and kenshi is not None, f'the built fitter and the install are there: {real}, {kenshi}')
     bpy.ops.wm.read_factory_settings(use_empty=True)
     arm = rig.build(kenshi)
     man = own_body('Man', png(os.path.join(work, 'man.png')))
     out = os.path.join(work, 'real')
-    code, output, written = race.fit(man, arm, real, kenshi, out, 'blendshi_test_man', race.options())
+    code, output, written = race.fit(man, arm, ('built', real), kenshi, out, 'blendshi_test_man', race.options())
     print('     ' + output.strip().splitlines()[-1] if output.strip() else '')
-    check(code == 0 and 'blendshi_test_man.mesh' in written, f'the import fitted him: {code}')
+    check(code == 0 and 'blendshi_test_man.mesh' in written, f'the fitter fitted him: {code}')
     skeleton = game.path(kenshi, game.MALE_SKELETON)
     a, b = load_mesh(game.path(kenshi, game.MALE_MESH), skeleton), load_mesh(os.path.join(out, 'blendshi_test_man.mesh'), skeleton)
     near, dist = numpy.empty(len(b.verts), int), numpy.empty(len(b.verts))

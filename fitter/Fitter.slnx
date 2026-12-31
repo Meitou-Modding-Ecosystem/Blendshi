@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="RaceImport/RaceImport.csproj" />
+  <Project Path="StructureImport/StructureImport.csproj" />
+  <Project Path="RaceImport.Tests/RaceImport.Tests.csproj" />
+</Solution>
