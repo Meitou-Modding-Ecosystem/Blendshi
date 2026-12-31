@@ -73,9 +73,28 @@ def clearance(on_man, at, bodies, sex, bones):
     return np.zeros(3) if now >= want else way * ((want - now) * torso)
 
 
-def convert(name, folder, size, pieces, kenshi, log=print):
-    """Writes the item's meshes and textures into the folder. `pieces`: (piece .json, model .glb) pairs. Returns the `hide body` lists the
-    pieces carry, by piece."""
+def glass(rgb, kind):
+    """Where the colour map is green glass, as a boolean mask: patches of 60 pixels or more (smaller specks are paint and rust). `lenses`: a
+    deep green; `vials`: a bright yellow-green."""
+    r, g, b = (rgb[..., k].astype(int) for k in range(3))
+    mask = (g > r + 8) & (g > b + 40) & (g > 100) if kind == 'vials' else (g > r + 12) & (g > b + 4)
+    keep = np.zeros_like(mask); seen = np.zeros_like(mask); h, w = mask.shape
+    for y0, x0 in zip(*np.nonzero(mask)):
+        if seen[y0, x0]: continue
+        stack, patch = [(y0, x0)], []; seen[y0, x0] = True
+        while stack:
+            y, x = stack.pop(); patch.append((y, x))
+            for yy, xx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+                if 0 <= yy < h and 0 <= xx < w and mask[yy, xx] and not seen[yy, xx]: seen[yy, xx] = True; stack.append((yy, xx))
+        if len(patch) >= 60:
+            ys, xs = zip(*patch); keep[list(ys), list(xs)] = True
+    return keep
+
+
+def convert(name, folder, size, pieces, kenshi, log=print, glow=None, glow_alpha=170):
+    """Writes the item's meshes and textures into the folder. `pieces`: (piece .json, model .glb) pairs. `glow` ('lenses' or 'vials') makes
+    the colour map's green glass glow: the normal map is then BC3 with alpha `glow_alpha` there (lower glows more, 128 to 254) and 255
+    elsewhere, which glows on a material of type 4 (EMISSIVE). Returns the `hide body` lists the pieces carry, by piece."""
     os.makedirs(folder, exist_ok=True)
     fits, models, looks, hides = [], [], [], {}
     for fit_path, model in pieces:
@@ -120,7 +139,14 @@ def convert(name, folder, size, pieces, kenshi, log=print):
         log(f'{file}: {len(P)} vertices, {len(I) // 3} triangles, {tuple(round(float(x), 2) for x in lo)} to {tuple(round(float(x), 2) for x in hi)}')
     baked = [textures.bake(l, size) for l in looks]
     dds.write(textures.atlas([textures.metal_alpha(d, m) for d, _, m in baked]), os.path.join(folder, f'{name}_d.dds'), True)
-    dds.write(textures.atlas([n for _, n, _ in baked]), os.path.join(folder, f'{name}_n.dds'), False)
+    normal = textures.atlas([n for _, n, _ in baked])
+    if glow:
+        if not 128 <= glow_alpha < 255: raise ValueError('glow alpha: 128 to 254 (below 128 older engines cut the glass out as holes)')
+        lit = glass(textures.resized(textures.atlas([d for d, _, _ in baked]), normal.shape[1], normal.shape[0]), glow)
+        if not lit.any(): raise ValueError('no green glass in the colour map to glow')
+        normal = normal.copy(); normal[..., 3] = np.where(lit, glow_alpha, 255)
+        log(f'{int(lit.sum())} glowing texels at alpha {glow_alpha}: give the item\'s material type 4 (EMISSIVE)')
+    dds.write(normal, os.path.join(folder, f'{name}_n.dds'), bool(glow))
     log(f'{name}_d.dds, {name}_n.dds')
     for piece, h in hides.items(): log(f'{piece}: hide body "{h}"')
     return hides

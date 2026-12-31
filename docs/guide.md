@@ -38,10 +38,26 @@ Every button and setting in the Kenshi tab has a tooltip: hover over it.
    - `<name>_d.dds` (colour; its alpha says where the model is metal, as the game reads a worn plate item's) and `<name>_n.dds` (normal map),
      each model's textures side by side; pieces exported from one model share its place.
    - The `hide body` list of each piece that has one, in the report (Info bar, or the Info editor).
+   - **Glowing glass**: *Green lenses* or *Yellow-green vials* make those patches of the colour map glow (60 pixels or more; smaller specks
+     are paint). The normal map is then BC3, its alpha lower on the glass (*Glow*: 170 for lenses, 190 for vials; lower glows more, not
+     below 128). Give the item's material type 4 (EMISSIVE) in FCS.
    Put the files in your mod and point the item's meshes and material at them in FCS.
 
    **Export pieces (.json and .glb)** writes the in-between files instead: each piece's triangles and weights in the game's bind pose and
    units, and its material. Chocolate Robotics Expansion's `ArmourImport` reads the same files.
+
+## Fix the model
+
+The **Fix the model** panel (Kenshi tab, Object Mode) mends generated models before they are bound. Each works on the selected model in place
+(Ctrl+Z undoes it), in metres, the man facing -Y:
+
+| Button | What it does |
+| --- | --- |
+| Copy front skirt to the back | For a model whose back is open below the belt: the faces below *Below* and ahead of *Ahead of* are copied, mirrored front to back. |
+| Raise sleeves | Moves a T-posed model's sleeves onto the man's T-posed arm line: what lies farther out than *From* (not at all) to *To* (fully) is raised *Up* and moved *Back*. |
+| Paint metal where plate | A model whose metal map is empty or faint is dull in the game: paints metal where the colour map is plate (unsaturated, not dark), keeping what is metal already. Makes a metal map if there is none. |
+| Split arms off a T-posed cuirass | Cuts it into *chest*, *upper* and *fore*: the arm parts turned down to the man's hanging arms and centred on his forearm. Bind the chest worn, and each arm part rigid on its bones (`Bip01 L UpperArm` and so on, one side at a time; split each part into its two sides first, P > By loose parts), with the skeleton in its rest pose (Armature tab > Rest Position): that is where the parts were put. Plates on a rigid part can't bend or stretch as the arm moves. |
+| Load fitted piece | Brings in a piece fitted from a spec ([fit-specs.md](fit-specs.md)) with its weights and material, to paint its weights by hand. |
 
 ## Hiding the body
 
