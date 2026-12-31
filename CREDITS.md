@@ -7,6 +7,6 @@
   file formats), the `engine` submodule. <https://github.com/VlcekM/MeitouClient>
 - The race fitter's packages: **SharpGLTF** (MIT, glTF reading), **StbImageSharp** (public domain, PNG and JPEG decoding) and
   **BCnEncoder.Net** (MIT or Unlicense, DDS compression), built into the fitter in each download.
-- **Kenshi Races**' race import, where the race fitter began.
+- **Kenshi Races**' race import, where the race fitter began, and **Chocolate Robotics Expansion**'s limb import and part maps.
 - **Chocolate Robotics Expansion**'s armour tools, where the Kenshi tab's binds began.
 - **Kenshi** by Lo-Fi Games. Blendshi ships none of the game's files: the rig is built from your own install.

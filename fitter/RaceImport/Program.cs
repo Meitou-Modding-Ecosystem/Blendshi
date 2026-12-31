@@ -4,7 +4,8 @@ using RaceImport;
 // skeleton, human body and part map are read), the output folder, the files' stem (e.g. mymod_leomamale), then optionally the rig
 // (male or female, default male), the slimming strength (0 to 1, default 1), bust=male|female, neck=<share>, headpitch=<degrees> and the flags and parts of
 // docs/races.md "Run it". "tail" bakes a rigged tail's wag poses and "tailfit" places one on a fitted body (docs/races.md "Tails");
-// "human" writes the game's own human body with parts merged into it (docs/races.md "Human body").
+// "human" writes the game's own human body with parts merged into it (docs/races.md "Human body"); "limb" makes prosthetic arms
+// (docs/limbs.md) and "partmaps" part maps for armour over a hidden body (docs/part-maps.md).
 try
 {
     return args.FirstOrDefault() switch
@@ -12,6 +13,8 @@ try
         "tail" => Tail(args[1..]),
         "tailfit" => TailPlace(args[1..]),
         "human" => Human(args[1..]),
+        "limb" => Limb(args[1..]),
+        "partmaps" => args.Length < 4 ? Body([]) : PartMaps.Run(args[1..]),
         _ => Body(args),
     };
 }
@@ -29,6 +32,8 @@ static int Body(string[] args)
         Console.Error.WriteLine("Usage: RaceImport <model.glb> <Kenshi folder> <output folder> <stem> [male|female] [slim 0-1] [bust=male|female] [neck=<share>] [headpitch=<degrees>] [wings] [headless] [ears] [nohair] [hairback] [skintone] [palms] [rigid] [conform] [platetone] [redtone] [hips] [tailtrim] [pulltail] [bulky] [hair] [colour=<high.glb>] [attach=<part.glb>[@<spec>]]...");
         Console.Error.WriteLine("       RaceImport tail <tail.glb> <output folder> <stem> [length=<units>] [steps=<n>] [bend=<degrees>]");
         Console.Error.WriteLine("       RaceImport human <Kenshi folder> <output folder> <stem> [male|female] [earless] [attach=<part.glb>[@<spec>]]...");
+        Console.Error.WriteLine("       RaceImport limb <spec.json> <arm.glb> <Kenshi folder> <output folder>");
+        Console.Error.WriteLine("       RaceImport partmaps <output folder> <game part map .png> <body .mesh>...");
         Console.Error.WriteLine("       RaceImport tailfit <body.mesh> <Kenshi folder> male|female [lift=<units>] [inset=<units>]");
         return 2;
     }
@@ -61,5 +66,14 @@ static int Human(string[] args)
     if (args.Length < 3 || ImportOptions.Parse(args.Skip(3)) is not { } options) return Body([]);
 
     Console.WriteLine(HumanImport.Import(args[0], args[1], args[2], options));
+    return 0;
+}
+
+// Prosthetic arms.
+static int Limb(string[] args)
+{
+    if (args.Length != 4) return Body([]);
+
+    Console.WriteLine(LimbImport.Import(args[0], args[1], args[2], args[3]));
     return 0;
 }
