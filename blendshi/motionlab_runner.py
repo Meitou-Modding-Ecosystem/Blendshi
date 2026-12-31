@@ -12,7 +12,16 @@ import json, os, sys
 def load(job):
     sys.path.insert(0, job['motionlab'])
     import motionlab  # noqa: F401  (fails here, with its reason, when the folder isn't Motion Lab)
+    game_paths_here()
     only_target_bones()
+
+
+def game_paths_here():
+    """Motion Lab's race and weapon presets name the game's files with Windows backslashes: on Linux and macOS they name no file."""
+    if os.sep == '\\': return
+    from motionlab import auto
+    auto.RACE_PRESETS.update({k: tuple(p.replace('\\', os.sep) for p in v) for k, v in auto.RACE_PRESETS.items()})
+    auto.WEAPON_PRESETS.update({k: v.replace('\\', os.sep) for k, v in auto.WEAPON_PRESETS.items()})
 
 
 def only_target_bones():
