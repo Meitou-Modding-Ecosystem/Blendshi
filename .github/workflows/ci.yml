@@ -30,11 +30,19 @@ jobs:
           "$BLENDER/blender" --factory-startup --command extension build --source-dir blendshi --output-dir dist
       - name: It registers in Blender
         run: |
-          "$BLENDER/blender" -b --factory-startup --python-exit-code 1 --python-expr "import sys; sys.path.insert(0, '.'); import blendshi, bpy; blendshi.register(); assert hasattr(bpy.ops.blendshi, 'build_rig') and hasattr(bpy.ops.blendshi, 'import_look') and hasattr(bpy.types.Object, 'kenshi_hide_body'); blendshi.unregister(); print('registered')"
+          "$BLENDER/blender" -b --factory-startup --python-exit-code 1 --python-expr "import sys; sys.path.insert(0, '.'); import blendshi, bpy; blendshi.register(); assert hasattr(bpy.ops.blendshi, 'build_rig') and hasattr(bpy.ops.blendshi, 'import_look') and hasattr(bpy.ops.blendshi, 'export_clip') and hasattr(bpy.types.Object, 'kenshi_hide_body'); blendshi.unregister(); print('registered')"
       - name: Bake textures
         run: '"$BLENDER/blender" -b --factory-startup --python-exit-code 1 --python tests/test_bake.py'
       - name: Import from Kenshi
         run: '"$BLENDER/blender" -b --factory-startup --python-exit-code 1 --python tests/test_import.py'
+      - name: Motion Lab
+        run: |
+          git init -q motionlab && cd motionlab
+          git fetch -q --depth 1 https://github.com/PZA-Mods/PZAKenshiMotionLab "$MOTIONLAB_COMMIT" && git checkout -q FETCH_HEAD
+        env:
+          MOTIONLAB_COMMIT: 4d83d35783e275e1fd77f2bb6a9fb40cace459aa   # 0.4.0
+      - name: Export clip to Kenshi
+        run: MOTIONLAB="$PWD/motionlab" "$BLENDER/blender" -b --factory-startup --python-exit-code 1 --python tests/test_export_clip.py
       - uses: actions/upload-artifact@v4
         with:
           name: blendshi-extension
