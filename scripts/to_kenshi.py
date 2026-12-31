@@ -2,7 +2,7 @@
 #   blender -b <file.blend> --python <Blendshi>/scripts/to_kenshi.py -- <out folder> <item> [--size 512|1024|2048|4096] [--pieces a,b,...]
 #       [--glow lenses|vials] [--glow-alpha N] [--bake]
 # <item> names the files: <item>_male.mesh, <item>_female.mesh, <item>_d.dds, <item>_n.dds. --pieces names the objects that make the item
-# (default: every bound piece in the file). --bake first bakes each piece's materials into one colour image and normal map at --size, as the
+# (default: every bound piece in the file). --bake first bakes each piece's materials into one colour, metal and normal map at --size, as the
 # Bake textures button does, for pieces whose look is procedural or spread over several materials (the file is not saved). Works on a rig
 # file from Blendshi or from Chocolate Robotics Expansion's armour rig. The Kenshi folder is KENSHI_PATH, else Steam's or GOG's.
 # Prints one line per file written; exits 1 with the reason when it can't.
@@ -44,7 +44,7 @@ def main(argv):
             for ob in chosen:
                 try: bake.bake(ob, a.size)
                 except (ValueError, RuntimeError) as e: return str(e)
-                print(f'baked {ob.name}: {a.size} colour and normal map')
+                print(f'baked {ob.name}: {a.size} colour, metal and normal map')
         for line in export.export(work, set(chosen)): print(line)
         pairs = [(os.path.join(work, o.name + '.json'), os.path.join(work, o.name + '.glb')) for o in chosen]
         convert.convert(a.item, out, a.size, pairs, kenshi, log=print, glow=a.glow, glow_alpha=a.glow_alpha)
