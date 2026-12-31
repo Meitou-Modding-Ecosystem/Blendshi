@@ -1,10 +1,10 @@
 # Blendshi: make Kenshi armour in Blender. The Kenshi tab in the 3D view's sidebar (N) builds the rig from your Kenshi install (the game's man,
 # his skeleton and animations), binds armour pieces to the skeleton (bind.py), exports them as the game's meshes and textures (convert.py),
 # puts a character's worn items from the game on the rig to animate around (look.py), checks them through a clip (check.py), writes clips for the
-# game (clip_export.py) and hands a body bound here to Kenshi Races' race import (race.py).
+# game (clip_export.py), hands a body bound here to Kenshi Races' race import (race.py) and lays tattoos on a mesh's texture (tattoo.py).
 import bpy, os, re, tempfile, shutil
 from bpy.props import BoolProperty, EnumProperty, StringProperty
-from . import bake, bind, check, clip_export, convert, export, game, helpers, look, race, rig
+from . import bake, bind, check, clip_export, convert, export, game, helpers, look, race, rig, tattoo
 
 
 def prefs(context=None):
@@ -167,17 +167,17 @@ class BLENDSHI_PT_rig(bpy.types.Panel):
 
 
 CLASSES = (BlendshiPreferences, BLENDSHI_OT_build_rig, BLENDSHI_OT_export, BLENDSHI_OT_to_kenshi, BLENDSHI_OT_load_fit, *helpers.CLASSES, *bake.CLASSES,
-           *look.CLASSES, *check.CLASSES, *clip_export.CLASSES, *race.CLASSES, BLENDSHI_PT_rig)
-LATE = (BLENDSHI_PT_fix,)
+           *look.CLASSES, *check.CLASSES, *clip_export.CLASSES, *race.CLASSES, *tattoo.CLASSES, BLENDSHI_PT_rig)
+LATE = (BLENDSHI_PT_fix, tattoo.BLENDSHI_PT_tattoo)
 
 
 def register():
     for c in CLASSES: bpy.utils.register_class(c)
-    bind.register()
+    bind.register(); tattoo.register()
     for c in LATE: bpy.utils.register_class(c)                 # below the binds in the tab
 
 
 def unregister():
     for c in reversed(LATE): bpy.utils.unregister_class(c)
-    bind.unregister()
+    tattoo.unregister(); bind.unregister()
     for c in reversed(CLASSES): bpy.utils.unregister_class(c)
