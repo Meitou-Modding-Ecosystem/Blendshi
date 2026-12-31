@@ -72,7 +72,9 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/linux" && cd "$RUNNER_TEMP/linux"
           unzip -q "$GITHUB_WORKSPACE"/dist/blendshi-*-linux-x64.zip
-          chmod +x fitter/RaceImport && fitter/RaceImport | grep -q '^Usage: RaceImport'
+          chmod +x fitter/RaceImport
+          usage=$(fitter/RaceImport 2>&1 || true)   # with no arguments it prints its usage and exits 1
+          grep -q '^Usage: RaceImport' <<< "$usage"
       - uses: actions/upload-artifact@v4
         with:
           name: blendshi-extension
