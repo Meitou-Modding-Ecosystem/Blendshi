@@ -50,19 +50,22 @@ Every button and setting in the Kenshi tab has a tooltip: hover over it.
 ## Import from Kenshi
 
 Puts a character's worn items from the game on the rig, as Meitou draws them: to animate around a set of armour and a weapon, or to see a new
-piece beside the game's. The look comes from a look file, `look.json`, which the mod template's `tools\Export-Look.ps1` writes: it loads the
+piece beside the game's. The look comes from a look file, `look.json`, which the mod template's `tools\Export-Look.ps1` writes
+([its options and the file's format](https://github.com/Meitou-Modding-Ecosystem/MeitouModTemplate/blob/beta/docs/look-export.md)): it loads the
 game and the mods you name through Meitou, so armour a code mod makes while the game loads is there too, dresses a race and sex with the items
-you name, and asks Meitou where each part goes. For example, a Greenlander man in a Holy Redeemer cuirass with a katana in his hand:
+you name, and asks Meitou where each part goes. For example, a Greenlander man in a Holy Redeemer cuirass with a katana in his hand, with
+Chocolate Robotics Expansion loaded:
 
 ```powershell
-tools\Export-Look.ps1 -Race Greenlander -Sex male -Item "Holy Redeemer Cuirass","Katana" -Out look.json
+powershell -ExecutionPolicy Bypass -File tools\Export-Look.ps1 -Race Greenlander -Sex male -Item "Holy Redeemer Cuirass","Katana" -Mods chocolate.robotics -Out look.json
 ```
 
 Then, with the rig built, click **Import from Kenshi** in the Kenshi tab and pick the file:
 
 - Armour and other items that share the body's skeleton bend with its bones by their own weights, as in the game.
-- A weapon in the hand sits on `Bip01 Prop2`, and a sheathed weapon or bow on its bone at the race's attachment point plus the item's offset.
-- Each item has the game's colour and normal textures (and its colour tint, if it has one).
+- A weapon in the hand sits on `Bip01 Prop2`, and a sheathed weapon or bow on its bone at the race's attachment point plus the item's offset,
+  at the item's own scale.
+- Each item has the game's colour and normal textures (and its colour tint, if it has one); the race's own body has its head's too.
 - The Body hides what the items hide: their `hide body` regions, and their `hide parts` through the race's part map.
 - **Hair and beard** (on by default) brings the race's hair and beard. **The race's own body** brings its body and head and hides the rig's
   man; the items' hidden parts then show on neither.
