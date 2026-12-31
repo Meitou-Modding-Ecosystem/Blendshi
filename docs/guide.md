@@ -47,6 +47,31 @@ Every button and setting in the Kenshi tab has a tooltip: hover over it.
    **Export pieces (.json and .glb)** writes the in-between files instead: each piece's triangles and weights in the game's bind pose and
    units, and its material. Chocolate Robotics Expansion's `ArmourImport` reads the same files.
 
+## Import from Kenshi
+
+Puts a character's worn items from the game on the rig, as Meitou draws them: to animate around a set of armour and a weapon, or to see a new
+piece beside the game's. The look comes from a look file, `look.json`, which the mod template's `tools\Export-Look.ps1` writes: it loads the
+game and the mods you name through Meitou, so armour a code mod makes while the game loads is there too, dresses a race and sex with the items
+you name, and asks Meitou where each part goes. For example, a Greenlander man in a Holy Redeemer cuirass with a katana in his hand:
+
+```powershell
+tools\Export-Look.ps1 -Race Greenlander -Sex male -Item "Holy Redeemer Cuirass","Katana" -Out look.json
+```
+
+Then, with the rig built, click **Import from Kenshi** in the Kenshi tab and pick the file:
+
+- Armour and other items that share the body's skeleton bend with its bones by their own weights, as in the game.
+- A weapon in the hand sits on `Bip01 Prop2`, and a sheathed weapon or bow on its bone at the race's attachment point plus the item's offset.
+- Each item has the game's colour and normal textures (and its colour tint, if it has one).
+- The Body hides what the items hide: their `hide body` regions, and their `hide parts` through the race's part map.
+- **Hair and beard** (on by default) brings the race's hair and beard. **The race's own body** brings its body and head and hides the rig's
+  man; the items' hidden parts then show on neither.
+- **Replace the last look** (on by default) removes what was imported before.
+
+The items go into the **Kenshi look** collection (hide it there). They can't be selected, bound or exported. The rig is the man's, so the
+look must be a character on `male_skeleton`; a woman or a race on another skeleton is refused. A look made on another machine finds its
+files in your Kenshi folder; a file that is gone, or a bone the rig lacks, is skipped and named in the report (Info bar).
+
 ## Fix the model
 
 The **Fix the model** panel (Kenshi tab, Object Mode) mends generated models before they are bound. Each works on the selected model in place

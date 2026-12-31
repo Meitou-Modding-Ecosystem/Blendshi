@@ -30,9 +30,11 @@ jobs:
           "$BLENDER/blender" --factory-startup --command extension build --source-dir blendshi --output-dir dist
       - name: It registers in Blender
         run: |
-          "$BLENDER/blender" -b --factory-startup --python-exit-code 1 --python-expr "import sys; sys.path.insert(0, '.'); import blendshi, bpy; blendshi.register(); assert hasattr(bpy.ops.blendshi, 'build_rig') and hasattr(bpy.types.Object, 'kenshi_hide_body'); blendshi.unregister(); print('registered')"
+          "$BLENDER/blender" -b --factory-startup --python-exit-code 1 --python-expr "import sys; sys.path.insert(0, '.'); import blendshi, bpy; blendshi.register(); assert hasattr(bpy.ops.blendshi, 'build_rig') and hasattr(bpy.ops.blendshi, 'import_look') and hasattr(bpy.types.Object, 'kenshi_hide_body'); blendshi.unregister(); print('registered')"
       - name: Bake textures
         run: '"$BLENDER/blender" -b --factory-startup --python-exit-code 1 --python tests/test_bake.py'
+      - name: Import from Kenshi
+        run: '"$BLENDER/blender" -b --factory-startup --python-exit-code 1 --python tests/test_import.py'
       - uses: actions/upload-artifact@v4
         with:
           name: blendshi-extension

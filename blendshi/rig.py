@@ -105,6 +105,7 @@ def build(kenshi, body_glb=None):
     bpy.ops.import_scene.gltf(filepath=glb)
     new = [o for o in bpy.data.objects if o not in before]
     arm = next(o for o in new if o.type == 'ARMATURE'); arm.name = bind.SKELETON
+    arm['kenshi skeleton'] = os.path.basename(skeleton)                  # Import from Kenshi dresses only characters on this skeleton
     meshes = [o for o in new if o.type == 'MESH']
     for o in meshes: o.name = 'Body'; o.hide_select = True
     body = bpy.data.objects['Body']

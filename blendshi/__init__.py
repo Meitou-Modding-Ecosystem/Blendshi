@@ -1,8 +1,9 @@
 # Blendshi: make Kenshi armour in Blender. The Kenshi tab in the 3D view's sidebar (N) builds the rig from your Kenshi install (the game's man,
-# his skeleton and animations), binds armour pieces to the skeleton (bind.py) and exports them as the game's meshes and textures (convert.py).
+# his skeleton and animations), binds armour pieces to the skeleton (bind.py), exports them as the game's meshes and textures (convert.py),
+# and puts a character's worn items from the game on the rig to animate around (look.py).
 import bpy, os, re, tempfile, shutil
 from bpy.props import BoolProperty, EnumProperty, StringProperty
-from . import bake, bind, convert, export, game, helpers, rig
+from . import bake, bind, convert, export, game, helpers, look, rig
 
 
 def prefs(context=None):
@@ -142,10 +143,12 @@ class BLENDSHI_PT_rig(bpy.types.Panel):
             return
         c.operator('blendshi.to_kenshi', text='Export to Kenshi')
         c.operator('blendshi.export', text='Export pieces (.json and .glb)')
+        c.separator()
+        c.operator('blendshi.import_look', text='Import from Kenshi')
 
 
 CLASSES = (BlendshiPreferences, BLENDSHI_OT_build_rig, BLENDSHI_OT_export, BLENDSHI_OT_to_kenshi, BLENDSHI_OT_load_fit, *helpers.CLASSES, *bake.CLASSES,
-           BLENDSHI_PT_rig)
+           *look.CLASSES, BLENDSHI_PT_rig)
 LATE = (BLENDSHI_PT_fix,)
 
 
