@@ -9,7 +9,11 @@ animation, and exports the pieces for the game.
   stretch them and **keep them out of the body**. Edit Mode tools fix single parts: hold stiff, rigid on a bone, weights from neighbours,
   blend on bones, restore from the source `.glb`.
 - **Hide the body** by region, as the game's `hide body` does: the region buttons write each piece's list and mask the man under it.
-- **Export to Kenshi**: the item's meshes for men and women on the game's skeletons, and its colour and normal textures as `.dds`.
+- **Export to Kenshi**: the item's meshes for men and women on the game's skeletons, and its colour and normal textures as `.dds`, green
+  glass made to glow if you like.
+- **Fix the model**: copy a front skirt to the back, raise sleeves onto the arm line, paint metal where the colour map is plate, split a
+  T-posed cuirass into a chest and rigid arm parts.
+- **Fit from a spec**, without the window: `scripts/fit.py` puts a model on the man by numbers ([docs/fit-specs.md](docs/fit-specs.md)).
 
 Blender 4.2 or newer. GPL-3.0-or-later. Nothing of the game ships with Blendshi.
 
@@ -43,6 +47,7 @@ blender -b $env:TEMP\rig.blend --python tests/test_bind.py
 
 `tests/test_clips.py` compares the animations read here with a clips file written by Chocolate Robotics Expansion's `ArmourImport clips`, and
 `tests/test_convert.py` the meshes and textures of Export to Kenshi with `ArmourImport`'s for the same exported pieces
-(`tests/export_pieces.py` exports them from a file).
+(`tests/export_pieces.py` exports them from a file). `tests/test_helpers.py` runs the Fix the model buttons, Load fitted piece and glowing
+lenses on real models.
 
 [CREDITS.md](CREDITS.md) lists whose work is in here.

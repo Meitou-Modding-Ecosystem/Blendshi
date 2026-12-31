@@ -119,3 +119,36 @@ def build(kenshi, body_glb=None):
     sc = bpy.context.scene; sc.frame_start = 1; sc.frame_end = first[1]; sc.render.fps = 30
     sc.frame_set(1)
     return arm
+
+
+def add_piece(arm, fit_path, glb):
+    """A fitted piece (a spec fit's .json) as a mesh skinned to the skeleton with its weights, corners at one place merged so a brush paints
+    across them, in the model's material; marked for export under its file name."""
+    import json
+    name = os.path.splitext(os.path.basename(fit_path))[0]
+    tris = json.load(open(fit_path))['tris']
+    index, verts, weights, faces, uvs, normals = {}, [], [], [], [], []
+    for t in tris:
+        f = []
+        for c in t:
+            key = tuple(round(x, 4) for x in c['p'])
+            if key not in index: index[key] = len(verts); verts.append(blender(c['p'])); weights.append(c['w'])
+            f.append(index[key]); uvs.append((c['uv'][0], 1 - c['uv'][1])); normals.append(blender(c['n']) * 10)
+        faces.append(f)
+    me = bpy.data.meshes.new(name); me.from_pydata(verts, [], faces); me.update()
+    uv = me.uv_layers.new(name='UVMap')
+    for i, l in enumerate(me.loops): uv.data[i].uv = uvs[i]
+    me.shade_smooth(); me.normals_split_custom_set([n.normalized() for n in normals])   # the model's own normals, as the game draws them
+    ob = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(ob)
+    for b in arm.data.bones: ob.vertex_groups.new(name=b.name)
+    for i, ws in enumerate(weights):
+        for b, w in ws: ob.vertex_groups[b].add([i], w, 'REPLACE')
+    ob.parent = arm; ob.modifiers.new('Skeleton', 'ARMATURE').object = arm
+    ob['fit'] = name
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=glb)
+    new = [o for o in bpy.data.objects if o not in before]
+    model = next((o for o in new if o.type == 'MESH'), None)
+    if model and model.active_material: me.materials.append(model.active_material)
+    for o in new: bpy.data.objects.remove(o)
+    return ob
