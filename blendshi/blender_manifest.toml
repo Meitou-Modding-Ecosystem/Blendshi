@@ -1,7 +1,7 @@
 schema_version = "1.0.0"
 
 id = "blendshi"
-version = "0.10.1"
+version = "0.11.0"
 name = "Blendshi"
 tagline = "Make Kenshi armour: fit, weight and export it for the game"
 maintainer = "Meitou Modding Ecosystem"
@@ -13,7 +13,7 @@ license = ["SPDX:GPL-3.0-or-later"]
 copyright = ["2026 Meitou Modding Ecosystem", "2026 PZA (Kenshi Motion Lab readers)"]
 
 [permissions]
-files = "Reads Kenshi and look files; writes armour, clips and races"
+files = "Reads Kenshi and look files; writes armour, clips, races and tattoos"
 
 [build]
 paths_exclude_pattern = ["__pycache__/", "/.git/", "*.zip"]

@@ -158,6 +158,33 @@ race") has the rest: the dependency, the editor's race group and traits. To dres
 The import reads a 3ds Max Biped's joints, so the rig's bones go to it named as a Biped's (`Bip01 Pelvis` as `Bip001 Pelvis`). The game's
 own man sent through it comes back within 1.4 mm on average, on his own bones.
 
+## Tattoos
+
+Lays a PNG on a mesh (the rig's Body, a race's body, a piece of armour) and paints it into the mesh's colour texture, or writes it for
+[Meitoos](https://github.com/Meitou-Modding-Ecosystem/Meitoos), the mod that lays tattoos on characters in the game. Draw the tattoo as ink on a
+transparent background: what is clear stays skin. The **Tattoos** panel is in the Kenshi tab (Object Mode).
+
+1. **Drag a PNG** from your file browser onto the mesh in the 3D view (pick *Tattoo (Blendshi)* if Blender asks), or select the mesh and click
+   **Add tattoo image**. The tattoo lands where you dropped it, or in the middle of the view, wrapped onto the surface (a Shrinkwrap modifier
+   on a fine grid), so it bends round an arm or a chest.
+2. **Slide it into place**: it follows the mouse over the mesh, facing out of the surface, its top toward the top of the view. Mouse wheel:
+   size. Ctrl+wheel: turn. Click to put it down; right click or Esc puts it back. **Place tattoo** picks up a selected tattoo again. G, R
+   and S work on it too.
+3. Select the tattoos (one mesh at a time) and:
+   - **Apply to texture** paints them in for good. The texture isn't changed in its file: a copy, `<texture>_tattooed`, packed into the
+     .blend, takes its place in the material, so Export to Kenshi and Fit as a race take it. A second tattoo goes into the same copy.
+     *Blend*: *Multiply* (default) darkens the skin by the ink, so the skin's detail and tone show through it; *Over* lays the colour as it
+     is, for marks lighter than the skin. *Strength*: how much of the ink. *Keep the tattoos* (off) leaves the tattoo objects in the file.
+   - **Export for Meitoos** leaves the texture as it is and writes `<name>.png`, the ink alone over the mesh's texture layout (clear
+     elsewhere, the texture's size), and `<name>.json`: `name`, `image`, `area` (`body` or `head`), `sex` (`male` or `female`), `blend`
+     (`multiply` or `over`), `strength` and `size`. *Area* and *For* default to what the texture's name says (`head`, `female`). Men's and
+     women's bodies have different texture layouts, so a tattoo for both is made on each body. **Meitoos, the tattoo mod** opens its page.
+
+The ink goes where the tattoo lies: every texel of the texture whose spot on the surface lies under the tattoo, facing it, takes the
+tattoo's colour there, by the mesh's own UV map, and the ink spreads 2 texels past the UV islands' edges so no seam shows. A tattoo reaches
+only the surface within 4% of its size from it, so the far side of a limb stays bare. The mesh needs a UV map, and Apply to texture an
+image texture for its colour (Bake textures makes one).
+
 ## Fix the model
 
 The **Fix the model** panel (Kenshi tab, Object Mode) mends generated models before they are bound. Each works on the selected model in place

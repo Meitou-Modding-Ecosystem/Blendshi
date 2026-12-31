@@ -20,6 +20,9 @@ animation, and exports the pieces for the game.
   or cleaned up for a weapon and grip; `hit` markers are the blows; optionally a mod that adds it ([guide](docs/guide.md#export-clip-to-kenshi)).
 - **Fit as a race**: a body of your own, bound to the rig, handed to Kenshi Races' race import, which fits it to the game's male or female
   skeleton and writes the race's mesh, textures and part map, with its records for your mod ([guide](docs/guide.md#fit-as-a-race)).
+- **Tattoos**: drag a PNG onto a mesh (or **Add tattoo image**), slide it over the surface into place, and paint it into the mesh's colour
+  texture for good, or export it for [Meitoos](https://github.com/Meitou-Modding-Ecosystem/Meitoos), the mod that lays tattoos on
+  characters in the game ([guide](docs/guide.md#tattoos)).
 - **Check the armour**: plays a clip and lists the frames where a piece sinks into the body or stretches, or a weapon in hand passes through
   the body, and selects the vertices at fault ([guide](docs/guide.md#check-the-armour)).
 - **Without the window**: `scripts/to_kenshi.py` runs Export to Kenshi from a command line ([guide](docs/guide.md#export-to-kenshi-without-the-window)).
@@ -60,7 +63,7 @@ blender -b $env:TEMP\rig.blend --python tests/test_bind.py
 (`tests/export_pieces.py` exports them from a file). `tests/test_helpers.py` runs the Fix the model buttons, Load fitted piece and glowing
 lenses on real models. `tests/test_bake.py` bakes made-up pieces and a high poly onto a low poly, `tests/test_import.py` imports a look on a made-up install
 (`tests/fake_kenshi.py`), `tests/test_check.py` checks made-up pieces and a blade through a clip on it, and `tests/test_race.py` sends a bound body to a stand-in race
-import: none needs a Kenshi install, and CI runs them in Blender 4.2 and 5.0. With `BLENDSHI_RACE_IMPORT` set to a Kenshi Races clone and `KENSHI_PATH` to Kenshi,
+import, and `tests/test_tattoo.py` lays tattoos on made-up meshes: none needs a Kenshi install, and CI runs them in Blender 4.2 and 5.0. With `BLENDSHI_RACE_IMPORT` set to a Kenshi Races clone and `KENSHI_PATH` to Kenshi,
 `tests/test_race.py` also fits the game's man through the real import and checks he comes back where he was. `tests/test_to_kenshi.py` runs `scripts/to_kenshi.py` on a rig file and compares it with ArmourImport's output.
 
 [CREDITS.md](CREDITS.md) lists whose work is in here.
