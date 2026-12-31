@@ -59,6 +59,33 @@ The **Fix the model** panel (Kenshi tab, Object Mode) mends generated models bef
 | Split arms off a T-posed cuirass | Cuts it into *chest*, *upper* and *fore*: the arm parts turned down to the man's hanging arms and centred on his forearm. Bind the chest worn, and each arm part rigid on its bones (`Bip01 L UpperArm` and so on, one side at a time; split each part into its two sides first, P > By loose parts), with the skeleton in its rest pose (Armature tab > Rest Position): that is where the parts were put. Plates on a rigid part can't bend or stretch as the arm moves. |
 | Load fitted piece | Brings in a piece fitted from a spec ([fit-specs.md](fit-specs.md)) with its weights and material, to paint its weights by hand. |
 
+## Slots
+
+An ARMOUR record's FCS `slot` says where it is worn. Every worn slot is drawn on the man, the same way:
+
+| Slot | Worn as | Notes |
+| --- | --- | --- |
+| 3 | Hat | Hides the hair unless `hide hair` is false. |
+| 5 | Body armour | The default for an ARMOUR with no `slot`. |
+| 6 | Legs | |
+| 8 | Shirt | |
+| 9 | Boots | |
+| 14 | Belt | Mods also put masks, goggles and robes here: one more layer that any armour set leaves free. MeitouClient draws them like any other armour (the base game dropped them). |
+| 50, 51, 52, 53 | Left arm, right arm, left leg, right leg | LIMB_REPLACEMENT records (prosthetics), not ARMOUR. A worn one hides that limb of the body. |
+
+Code mods add slots of their own (MeitouClient's `AddEquipmentSlot`). An item in one of them is drawn like the game's: ARMOUR as clothing, an
+ITEM as carried. It is worn only while the mod that adds the slot is loaded. Chocolate Robotics Expansion adds these:
+
+| Slot | Section | Worn as |
+| --- | --- | --- |
+| 11 | `cre_neck` | Neck (the robotic eye). 11 is the game's own neck number, so CRE adds it only when no other mod (Extra Inventory Sections, The Wasteland Remembers) has. |
+| 8141 | `cre_exohands` | Exohands |
+| 8142 | `cre_exoboots` | Exoboots |
+
+To make a slot of your own, claim a number in [GutenStructure's registry](https://github.com/TheIvoryDisaster/GutenStructure/blob/beta/docs/numbers.md#equipment-slots)
+(free numbers are 4, 10, 11 and 15 and up). Never change a released slot's number or section name: item records name the number and saves
+keep the section.
+
 ## Hiding the body
 
 Kenshi hides the man under worn armour two ways:
