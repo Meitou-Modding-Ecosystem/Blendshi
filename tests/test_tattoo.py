@@ -130,6 +130,46 @@ check(np.abs(angle[inked]).max() > 40, f'it reaches round the side ({np.abs(angl
 check(np.all(np.abs(ps[inked, 2]) < 0.45), 'none above or below it')
 check(tattoo.guess_sex(im) == 'FEMALE', 'a female texture reads as women\'s')
 
+# Curve: a wide, transparent PNG bent round a cylinder reaches round its sides, where a flat one can't, and its clear parts stay skin
+fresh()
+def stripes(px):
+    h, w = px.shape[:2]
+    for k in range(0, w, w // 8): px[h // 4:3 * h // 4, k:k + w // 16] = (0, 0, 0, 1)    # black bars, clear between and above and below
+wide = png('wide', 96, 32, stripes)
+bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=0.5, depth=2, calc_uvs=True)
+cyl = bpy.context.active_object; im = skin(cyl, 'human_male_body_diffuse', size=256)
+d = tattoo.add(cyl, wide, size=0.5)
+tattoo.place(d, Vector((0, -0.5, 0)), Vector((0, -1, 0)))
+corners, normals, uvs = tattoo._triangles(cyl, bpy.context.evaluated_depsgraph_get())
+xs, ys, ps, ns, _ = tattoo._texels(corners, normals, uvs, 256, 256, (np.full(3, -9.0), np.full(3, 9.0)))
+angle = np.degrees(np.arctan2(ps[:, 0], -ps[:, 1]))
+def reach():
+    bpy.context.view_layer.update(); lay = tattoo.ink(cyl, [d], im.size); inked = lay[ys, xs, 3] > 0.5
+    return lay, inked, (np.abs(angle[inked]).max() if inked.any() else 0)
+check(d.kenshi_tattoo_curve == 0, 'a new tattoo lies flat')
+_, _, flat_reach = reach()
+d.kenshi_tattoo_curve = math.radians(170)
+check(abs(d.kenshi_tattoo_curve - math.radians(170)) < 1e-5, 'the Curve slider sets the bend')
+bpy.context.view_layer.update()
+dc, _, _ = tattoo._triangles(d, bpy.context.evaluated_depsgraph_get())
+r = np.linalg.norm(dc.reshape(-1, 3)[:, :2], axis=1)
+check(np.abs(r - 0.5).max() < 0.01, f'curved, it still lies on the surface ({np.abs(r - 0.5).max():.4f} m off it at most)')
+lay, inked, curved_reach = reach()
+check(curved_reach > 70 and curved_reach > flat_reach + 15,
+      f'curved, it reaches round the sides ({curved_reach:.0f} degrees from the front; flat {flat_reach:.0f})')
+check(np.all(np.abs(angle[inked]) < 100), 'it stops where its width ends')
+px = tattoo.pixels(tattoo.apply_to_texture(cyl, [d], 'MULTIPLY'))
+front = (np.abs(angle) < 60) & (np.abs(ps[:, 2]) < 0.5 * 0.5 / 4 * 0.9)
+dark = px[ys[front], xs[front], 0] < 0.1; bare = np.abs(px[ys[front], xs[front], 0] - 0.5) < 0.01
+check(dark.any() and bare.any() and (dark | bare).mean() > 0.8, 'the bars are inked and the clear gaps between them stay skin')
+above = np.abs(ps[:, 2]) > 0.2
+check(np.allclose(px[ys[above], xs[above], :3], 0.5, atol=0.01), 'the clear rows above and below take no ink')
+d.kenshi_tattoo_curve = 0
+check(np.allclose([v.co.z for v in d.data.vertices], 0) and abs(max(v.co.x for v in d.data.vertices) - 1.5) < 1e-4,
+      'back to 0 it is flat again, its full width')
+d.kenshi_tattoo_curve = math.radians(1000)
+check(abs(d.kenshi_tattoo_curve - tattoo.CURVE_MAX) < 1e-5, 'the curve stops at its most')
+
 # Refusals
 bpy.ops.mesh.primitive_cube_add(); bare = bpy.context.active_object
 bare.data.uv_layers.remove(bare.data.uv_layers[0])

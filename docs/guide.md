@@ -8,11 +8,16 @@ Every button and setting in the Kenshi tab has a tooltip: hover over it.
 1. File > New > General, and delete the cube.
 2. Open the 3D view's sidebar (N) and its **Kenshi** tab, then click **Build the rig**. It reads your Kenshi install (Steam or GOG; set the
    folder in Blendshi's preferences if it isn't found) and adds:
-   - **Skeleton**: the game's 30-bone `Bip01` skeleton. Its rest (Edit Mode) is the game's bind pose, arms hanging.
+   - **Skeleton**: the game's 30-bone `Bip01` skeleton, selected. Its rest (Edit Mode) is the game's bind pose, arms hanging.
    - **Body**: the man, skinned to it, with the game's skin.
-   - **Actions**: `T-pose` (active, frame 1), `A-pose` (the upper arms 45° down from straight out and 10° forward) and the game's jog, run,
-     walk, crouch walk, sitting chair and idle_stand_normal.
+   - **Actions**: `A-pose` (showing; the upper arms 45° down from straight out and 10° forward), `T-pose` and the game's jog, run, walk,
+     crouch walk, sitting chair and idle_stand_normal.
+
+   It also turns the timeline at the bottom into the Dope Sheet's Action Editor and sets the frames to 1 to 30: pick a pose or clip in the
+   Action Editor's action menu and press Space to play it.
 3. Save the file and keep it as your template: copy it for each new piece or set.
+
+`scripts/build_scene.py` makes the same file from a command line ([README](../README.md#2-build-the-scene)).
 
 ## The steps
 
@@ -45,19 +50,20 @@ Every button and setting in the Kenshi tab has a tooltip: hover over it.
    Put the files in your mod and point the item's meshes and material at them in FCS.
 
    **Export pieces (.json and .glb)** writes the in-between files instead: each piece's triangles and weights in the game's bind pose and
-   units, and its material. Chocolate Robotics Expansion's `ArmourImport` reads the same files.
+   units, and its material.
 
 ## Import from Kenshi
 
+*Optional: it needs a look file made outside Blendshi.* Everything else in this guide works without it.
+
 Puts a character's worn items from the game on the rig, as Meitou draws them: to animate around a set of armour and a weapon, or to see a new
-piece beside the game's. The look comes from a look file, `look.json`, which the mod template's `tools\Export-Look.ps1` writes
+piece beside the game's. The look comes from a look file, `look.json`, which the Meitou mod template's `tools\Export-Look.ps1` writes
 ([its options and the file's format](https://github.com/Meitou-Modding-Ecosystem/MeitouModTemplate/blob/beta/docs/look-export.md)): it loads the
 game and the mods you name through Meitou, so armour a code mod makes while the game loads is there too, dresses a race and sex with the items
-you name, and asks Meitou where each part goes. For example, a Greenlander man in a Holy Redeemer cuirass with a katana in his hand, with
-Chocolate Robotics Expansion loaded:
+you name, and asks Meitou where each part goes. For example, a Greenlander man in a Holy Redeemer cuirass with a katana in his hand:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools\Export-Look.ps1 -Race Greenlander -Sex male -Item "Holy Redeemer Cuirass","Katana" -Mods chocolate.robotics -Out look.json
+powershell -ExecutionPolicy Bypass -File tools\Export-Look.ps1 -Race Greenlander -Sex male -Item "Holy Redeemer Cuirass","Katana" -Out look.json
 ```
 
 Then, with the rig built, click **Import from Kenshi** in the Kenshi tab and pick the file:
@@ -97,6 +103,8 @@ the marks), or the clip, and check again.
 
 ## Export clip to Kenshi
 
+*Optional: it needs PZA's Kenshi Motion Lab, from outside Blendshi.* Everything else in this guide works without it.
+
 Writes an action of the rig (a pose of the Skeleton keyed over frames) as the game's animation file, through PZA's Kenshi Motion Lab, which
 Blendshi calls and doesn't copy. Install Motion Lab first: its Blender add-on, or a clone of
 <https://github.com/PZA-Mods/PZAKenshiMotionLab> whose folder you set in Blendshi's preferences (*Motion Lab folder*; `MOTIONLAB` works
@@ -123,6 +131,8 @@ the Info bar. From a command line, `scripts/export_clip.py` does the same:
 ```
 
 ## Fit as a race
+
+*Optional: it needs the Kenshi Races race import, from outside Blendshi.* Everything else in this guide works without it.
 
 Makes a race's body for the game from a body of your own: Blendshi hands it, bound to the rig, to Kenshi Races' race import, which fits it
 onto the game's male or female skeleton (slimmed to fit under the game's clothes, the head placed on the neck, the human's weights on the
@@ -168,9 +178,14 @@ transparent background: what is clear stays skin. The **Tattoos** panel is in th
    **Add tattoo image**. The tattoo lands where you dropped it, or in the middle of the view, wrapped onto the surface (a Shrinkwrap modifier
    on a fine grid), so it bends round an arm or a chest.
 2. **Slide it into place**: it follows the mouse over the mesh, facing out of the surface, its top toward the top of the view. Mouse wheel:
-   size. Ctrl+wheel: turn. Click to put it down; right click or Esc puts it back. **Place tattoo** picks up a selected tattoo again. G, R
-   and S work on it too.
-3. Select the tattoos (one mesh at a time) and:
+   size. Ctrl+wheel: turn. Alt+wheel: curve. Click to put it down; right click or Esc puts it back. **Place tattoo** picks up a selected
+   tattoo again. G, R and S work on it too.
+3. **Curve it round the body**: with the tattoo selected, the **Curve** slider bends its width into an arc before it is wrapped onto the
+   mesh: 0° lies flat, 180° spans half a circle. A flat tattoo only reaches as far round as the surface faces it, so a wide one, such as
+   wings from the side of the ribs to the back and the belly, gets cut off. Curve it until its ends lie on the body. Centre it on the
+   middle of the curve you want: drop it on the side for a side-to-back piece. The curve changes only the shape: a PNG's transparent parts
+   stay skin.
+4. Select the tattoos (one mesh at a time) and:
    - **Apply to texture** paints them in for good. The texture isn't changed in its file: a copy, `<texture>_tattooed`, packed into the
      .blend, takes its place in the material, so Export to Kenshi and Fit as a race take it. A second tattoo goes into the same copy.
      *Blend*: *Multiply* (default) darkens the skin by the ink, so the skin's detail and tone show through it; *Over* lays the colour as it
@@ -179,6 +194,8 @@ transparent background: what is clear stays skin. The **Tattoos** panel is in th
      elsewhere, the texture's size), and `<name>.json`: `name`, `image`, `area` (`body` or `head`), `sex` (`male` or `female`), `blend`
      (`multiply` or `over`), `strength` and `size`. *Area* and *For* default to what the texture's name says (`head`, `female`). Men's and
      women's bodies have different texture layouts, so a tattoo for both is made on each body. **Meitoos, the tattoo mod** opens its page.
+     To use the tattoo in your game, install Meitoos and copy both files into its tattoo folder: `Meitoos tattoos` in your Documents
+     folder, unless you chose another in its settings. The game reads it as it starts.
 
 The ink goes where the tattoo lies: every texel of the texture whose spot on the surface lies under the tattoo, facing it, takes the
 tattoo's colour there, by the mesh's own UV map, and the ink spreads 2 texels past the UV islands' edges so no seam shows. A tattoo reaches
@@ -202,8 +219,7 @@ The **Fix the model** panel (Kenshi tab, Object Mode) mends generated models bef
 
 ## Export to Kenshi without the window
 
-`scripts/to_kenshi.py` does what the **Export to Kenshi** button does, from a command line. It works on a rig file built by Blendshi or by
-Chocolate Robotics Expansion's armour rig:
+`scripts/to_kenshi.py` does what the **Export to Kenshi** button does, from a command line. It works on a rig file built by Blendshi:
 
 ```powershell
 & $Blender -b $Rig --python-exit-code 1 --python "$Blendshi\scripts\to_kenshi.py" -- $Out my_cuirass --size 2048 --pieces cuirass,pauldrons
@@ -237,17 +253,10 @@ An ARMOUR record's FCS `slot` says where it is worn. Every worn slot is drawn on
 | 50, 51, 52, 53 | Left arm, right arm, left leg, right leg | LIMB_REPLACEMENT records (prosthetics), not ARMOUR. A worn one hides that limb of the body. |
 
 Code mods add slots of their own (MeitouClient's `AddEquipmentSlot`). An item in one of them is drawn like the game's: ARMOUR as clothing, an
-ITEM as carried. It is worn only while the mod that adds the slot is loaded. Chocolate Robotics Expansion adds these:
+ITEM as carried. It is worn only while the mod that adds the slot is loaded.
 
-| Slot | Section | Worn as |
-| --- | --- | --- |
-| 11 | `cre_neck` | Neck (the robotic eye). 11 is the game's own neck number, so CRE adds it only when no other mod (Extra Inventory Sections, The Wasteland Remembers) has. |
-| 8141 | `cre_exohands` | Exohands |
-| 8142 | `cre_exoboots` | Exoboots |
-
-To make a slot of your own, claim a number in [GutenStructure's registry](https://github.com/TheIvoryDisaster/GutenStructure/blob/beta/docs/numbers.md#equipment-slots)
-(free numbers are 4, 10, 11 and 15 and up). Never change a released slot's number or section name: item records name the number and saves
-keep the section.
+To make a slot of your own, pick a number the game doesn't use (4, 10, 11, or 15 and up) and that no mod you play with uses already. Never
+change a released slot's number or section name: item records name the number and saves keep the section.
 
 ## Hiding the body
 
@@ -257,8 +266,8 @@ Kenshi hides the man under worn armour two ways:
   is a MeitouClient feature (0.48.0 or newer), and the way to hide the body for armour made for it. Set it with the region buttons below; the
   item's `hide body` field takes the list they write.
 - **By part map** (`hide parts`): bits of a mask painted over the body's texture. The game's own bits are 0x1, 0x2 and 0x4. Every other bit is
-  already used by some mod (Chocolate Robotics Expansion 0x10, 0x80 and 0x100; Kenshi Races 0x200 on every hat; others 0x8, 0x20 and 0x40),
-  so a part map painted with one of them clashes with those mods when both are loaded. Use the game's bits, or regions.
+  already used by some mod (0x8 up to 0x200), so a part map painted with one of them clashes with that mod when both are loaded. Use the
+  game's bits, or regions.
 
 ## The Kenshi tab
 
@@ -276,7 +285,7 @@ Kenshi hides the man under worn armour two ways:
 Both worn binds keep weights to their limb, and each vertex ends with no other limb's bones, except within about 10 cm of the shoulder joint, where the trunk and the arm share the clavicle and the spine, and the top of the shoulder (from 3 cm over the joint) the upper arm too. The chest and back beside the armpit take none of the arm: split between the two, they were pulled into the body as the arm swung. The sleeve is found along the mesh: what the piece joins to the upper arm, reached round the sleeve before the trunk reaches it through the armhole. So a sleeve hanging against the hips (arms at the sides, the A-pose, a thick coat sleeve) takes no weight from the trunk or the hips though the hips' skin is nearer, and the trunk under it none from the arm. Cloth nearer the trunk's skin than the arm's, and clear of the arm, starts as trunk: the side of a coat under a wide sleeve cut deep into it, kimono-style, stays on the chest. Under the armpit, where a sleeve joins the chest's side, the sleeve shares the chest's spine over its first 5 cm: 40% at the seam, fading to none, so its edge doesn't swing into the chest on the arm alone. Bound with the arms raised (the A-pose, the T-pose), the sleeve's wall round the armpit (the side facing the trunk: front, bottom and back, down to two thirds of the upper arm, fading out by four fifths) also goes 35% on the upper chest (Spine2) and 14% on its clavicle, the arm keeping just over half: on the arm alone a thick sleeve's wall swung into the chest as the arm came down and opened a slit under the shoulder. A sleeve bound hanging keeps none of it. Nowhere else on a sleeve, and never the hips. A loose part the mesh doesn't join to either goes to the nearest bone, by how thick the man is round each.
 | Bone + Rigid: on this bone | The whole piece on one bone at full weight: it follows the bone and never bends (pauldrons on `UpperArm` or `Clavicle`, a helmet on `Head`). |
 | Mirror pose L to R / R to L | Copies one side's pose to the other. Blender's own X mirror can't pair the game's bone names. |
-| Hide body as in game | Masks the Body as the game hides it. By the part map (`hide parts`): *upper* (trunk and arms, under a cuirass) and *hips* (the pelvis and waist, under greaves), each switched by its box; these two are Chocolate Robotics Expansion's own maps (bits 0x100 and 0x10), there to look under its kind of cuirass and greaves. By region (`hide body`): whatever the pieces shown in the viewport hide; click again after showing or hiding a piece. |
+| Hide body as in game | Masks the Body as the game hides it. By the part map (`hide parts`): *upper* (trunk and arms, under a cuirass) and *hips* (the pelvis and waist, under greaves), each switched by its box (bits 0x100 and 0x10), to look under a cuirass and greaves made that way. By region (`hide body`): whatever the pieces shown in the viewport hide; click again after showing or hiding a piece. |
 | *Piece* hides (hide body) | One button per body region the game can hide (head, neck, chest front and back, belly front, lower back, pelvis, and each arm's and leg's upper part, lower part and hand or foot). The buttons write the piece's custom property `hide body` in the game's words (`head, neck`; whole groups as `legs`, `left arm`, `trunk`), which **Export pieces** writes into the piece's `.json`. The Body hides them at once. With no piece active (a fresh template, or the Body selected) the same buttons hide the Body's regions just to look under them; that list is the Body's own and is never exported. A region is found as the engine finds it: by each vertex's heaviest bone, the trunk split at `Bip01 Spine2` into chest and belly and by the spine into front and back. |
 
 Binding a bound piece again redoes it, in the pose showing. To pose the man under a bound piece first, switch off the piece's Armature

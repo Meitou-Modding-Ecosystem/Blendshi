@@ -13,6 +13,10 @@ T-pose, which is what stretches a shoulder; arms further down fuse a generated m
 """
 
 
+FRAMES = (1, 30)
+"""The scene's frame range: Play starts the chosen clip at once and runs a second of it at the game's 30 frames a second."""
+
+
 def body_glb_from_game(mesh, skeleton):
     """The game's man as a skinned .glb in a temporary folder, read from his .mesh and skeleton with Motion Lab's readers."""
     from .motionlab.ogre.load import load_mesh
@@ -114,12 +118,30 @@ def build(kenshi, body_glb=None):
         try: os.remove(glb); os.rmdir(os.path.dirname(glb))
         except OSError: pass
     bind.hidden_regions(body)
-    add_pose(arm, 'A-pose', APOSE_DOWN, APOSE_FORWARD); first = (add_pose(arm, 'T-pose'), 1)
+    apose = add_pose(arm, 'A-pose', APOSE_DOWN, APOSE_FORWARD); add_pose(arm, 'T-pose')
     for name, clip in data['clips'].items(): add_clip(arm, name, clip, data['bind'])
-    arm.animation_data.action = first[0]
-    sc = bpy.context.scene; sc.frame_start = 1; sc.frame_end = first[1]; sc.render.fps = 30
-    sc.frame_set(1)
+    arm.animation_data.action = apose
+    set_up_scene(arm)
     return arm
+
+
+def set_up_scene(arm):
+    """Readies the scene for posing and animating the rig: the Skeleton selected and active in the A-pose, frames 1 to 30 at 30 a second,
+    and every timeline turned into the Dope Sheet's Action Editor, which shows the Skeleton's action (the pose or clip chosen) and its
+    keys."""
+    sc = bpy.context.scene; sc.frame_start, sc.frame_end = FRAMES; sc.render.fps = 30
+    for o in bpy.context.view_layer.objects: o.select_set(False)
+    arm.select_set(True); bpy.context.view_layer.objects.active = arm
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            if area.type == 'DOPESHEET_EDITOR' and is_timeline(area.spaces.active): area.spaces.active.ui_mode = 'ACTION'
+    sc.frame_set(FRAMES[0])
+
+
+def is_timeline(space):
+    """Whether a Dope Sheet is the timeline: its mode is TIMELINE up to Blender 4.x; Blender 5 keeps the timeline outside the modes it
+    lists, so its mode reads as none."""
+    return space.ui_mode in ('TIMELINE', '')
 
 
 def add_piece(arm, fit_path, glb):

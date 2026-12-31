@@ -1,0 +1,57 @@
+# Install only the Blendshi add-on
+
+This page installs Blendshi's add-on in Blender and nothing else. It skips building the scene from your Kenshi install. Use it to:
+
+- Use Blendshi on models that aren't on the game's man. Tattoos work on any mesh with a UV map and a colour texture.
+- Open a Blendshi scene someone else made.
+- Build the scene later with the Kenshi tab's **Build the rig** button.
+
+For the full setup, see [README.md](README.md).
+
+You need Blender 4.2 or newer, from <https://www.blender.org/download/>.
+
+## 1. Get the add-on's zip
+
+Download `blendshi-<version>.zip` from the [releases](https://github.com/Meitou-Modding-Ecosystem/Blendshi/releases). Don't unzip it.
+
+If there is no release yet, build the zip from the source. In PowerShell, set the two paths first and use them in each command:
+
+```powershell
+$Blender = "C:\Program Files\Blender Foundation\Blender 4.2\blender.exe"
+$Blendshi = "C:\Users\me\Blendshi"
+git clone https://github.com/Meitou-Modding-Ecosystem/Blendshi $Blendshi
+& $Blender --command extension build --source-dir "$Blendshi\blendshi" --output-dir "$Blendshi\dist"
+```
+
+The zip is in `$Blendshi\dist`. GitHub's *Code > Download ZIP* is not the add-on: Blender refuses it.
+
+## 2. Install it in Blender
+
+1. Edit > Preferences > Get Extensions.
+2. Open the menu at the top right (v) and pick **Install from Disk**.
+3. Pick the zip.
+
+Blendshi is now in Edit > Preferences > Add-ons, and its **Kenshi** tab is in the 3D view's sidebar (N).
+
+To update it, install the newer zip the same way. To remove it, use Edit > Preferences > Add-ons > Blendshi > Uninstall.
+
+## 3. Optional settings
+
+Edit > Preferences > Add-ons > Blendshi:
+
+| Setting | Needed for |
+| --- | --- |
+| *Kenshi folder* | Build the rig, Export to Kenshi and Import from Kenshi read the game's files. Blendshi looks in `KENSHI_PATH`, Steam's libraries and the usual GOG folders on its own. Set this only if it finds nothing. |
+| *Motion Lab folder* | Export clip to Kenshi only ([guide](docs/guide.md#export-clip-to-kenshi)). |
+| *Kenshi Races folder* | Fit as a race only ([guide](docs/guide.md#fit-as-a-race)). |
+
+Leave a setting empty if you don't use its feature.
+
+## Tattoos without the rest
+
+1. Open any file with a mesh that has a UV map and a colour image texture.
+2. Kenshi tab > **Tattoos**: drag a PNG onto the mesh, slide it into place, and set **Curve** to wrap it round.
+3. **Apply to texture** paints it in. **Export for Meitoos** writes it for [Meitoos](https://github.com/Meitou-Modding-Ecosystem/Meitoos),
+   a Meitou mod that lays tattoos on characters in the game. Its page says where to put the files.
+
+[docs/guide.md#tattoos](docs/guide.md#tattoos) has the details.

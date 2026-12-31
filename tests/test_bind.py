@@ -1,4 +1,4 @@
-# Checks the Kenshi tab's worn binds on a rig built by tests/build_rig.py: a shell over the man's trunk and arms, made in
+# Checks the Kenshi tab's worn binds on a rig built by scripts/build_scene.py: a shell over the man's trunk and arms, made in
 # the T-pose and in the A-pose, bound with Weights from body. Each must stay put where it was bound, keep the trunk's and hips' bones off its
 # sleeves (past the shoulder) and the arms' off its trunk; Ease where the clips stretch must lower its worst stretch in the game's clips
 # and keep all that; then Keep out of the body must move nothing, keep the limbs, and never sink its chest, back and belly deeper

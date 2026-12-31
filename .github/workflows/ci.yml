@@ -41,6 +41,8 @@ jobs:
         run: '"$BLENDER/blender" -b --factory-startup --python-exit-code 1 --python tests/test_race.py'
       - name: Tattoos
         run: '"$BLENDER/blender" -b --factory-startup --python-exit-code 1 --python tests/test_tattoo.py'
+      - name: The built scene
+        run: '"$BLENDER/blender" -b --factory-startup --python-exit-code 1 --python tests/test_scene.py'
       - name: Motion Lab
         run: |
           git init -q motionlab && cd motionlab
@@ -83,6 +85,8 @@ jobs:
         run: '"$BLENDER/blender" -b --factory-startup --python-exit-code 1 --python tests/test_race.py'
       - name: Tattoos
         run: '"$BLENDER/blender" -b --factory-startup --python-exit-code 1 --python tests/test_tattoo.py'
+      - name: The built scene
+        run: '"$BLENDER/blender" -b --factory-startup --python-exit-code 1 --python tests/test_scene.py'
       - name: Motion Lab
         run: |
           git init -q motionlab && cd motionlab
