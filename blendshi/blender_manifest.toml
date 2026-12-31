@@ -1,7 +1,7 @@
 schema_version = "1.0.0"
 
 id = "blendshi"
-version = "0.7.0"
+version = "0.8.0"
 name = "Blendshi"
 tagline = "Make Kenshi armour: fit, weight and export it for the game"
 maintainer = "Meitou Modding Ecosystem"
