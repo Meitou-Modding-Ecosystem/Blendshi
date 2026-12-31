@@ -30,8 +30,18 @@ Every button and setting in the Kenshi tab has a tooltip: hover over it.
 5. **Bind**: select the pieces (not the Body), then click a bind button in the Kenshi tab. The bind uses the pose showing, so don't change frame
    or action between posing and binding. A piece brought from another file with shape keys is bound as its keys show it: set them first.
 6. **Fix** stretching in Edit Mode with the vertex buttons (below). Check with the animations: Dope Sheet > Action Editor, pick one, Space.
-7. **Export**: **Export pieces** in the Kenshi tab writes `<piece>.json` (its triangles and weights in the game's bind pose and units) and
-   `<piece>.glb` (its material and textures) for every bound piece into the folder you pick.
+7. **Export to Kenshi**: select the pieces that make one item and click **Export to Kenshi** in the Kenshi tab. Pick a folder, the item's
+   name and the texture size. It writes:
+   - `<name>_male.mesh` and `<name>_female.mesh`, skinned to the game's `male_skeleton` and `female_skeleton`. The woman's is the man's moved
+     bone by bone onto her skeleton, her trunk then kept as far off her skin as the man's is off his (at least 0.25 units), so her body
+     doesn't show through.
+   - `<name>_d.dds` (colour; its alpha says where the model is metal, as the game reads a worn plate item's) and `<name>_n.dds` (normal map),
+     each model's textures side by side; pieces exported from one model share its place.
+   - The `hide body` list of each piece that has one, in the report (Info bar, or the Info editor).
+   Put the files in your mod and point the item's meshes and material at them in FCS.
+
+   **Export pieces (.json and .glb)** writes the in-between files instead: each piece's triangles and weights in the game's bind pose and
+   units, and its material. Chocolate Robotics Expansion's `ArmourImport` reads the same files.
 
 ## Hiding the body
 

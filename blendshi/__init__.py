@@ -1,8 +1,8 @@
 # Blendshi: make Kenshi armour in Blender. The Kenshi tab in the 3D view's sidebar (N) builds the rig from your Kenshi install (the game's man,
-# his skeleton and animations), binds armour pieces to the skeleton (bind.py) and exports them for the conversion to the game's meshes.
-import bpy
-from bpy.props import StringProperty
-from . import bind, export, game, rig
+# his skeleton and animations), binds armour pieces to the skeleton (bind.py) and exports them as the game's meshes and textures (convert.py).
+import bpy, os, re, tempfile, shutil
+from bpy.props import BoolProperty, EnumProperty, StringProperty
+from . import bind, convert, export, game, rig
 
 
 def prefs(context=None):
@@ -61,6 +61,36 @@ class BLENDSHI_OT_export(bpy.types.Operator):
         return {'FINISHED'}
 
 
+class BLENDSHI_OT_to_kenshi(bpy.types.Operator):
+    bl_idname = 'blendshi.to_kenshi'; bl_label = 'Export to Kenshi'
+    bl_description = ('Writes the bound pieces as one worn item for the game: <name>_male.mesh and <name>_female.mesh on the game\'s skeletons, '
+                      'and <name>_d.dds and <name>_n.dds, their textures side by side')
+    directory: StringProperty(subtype='DIR_PATH')
+    filter_folder: BoolProperty(default=True, options={'HIDDEN'})
+    item: StringProperty(name='Item name', default='my_armour', description='The files\' name: <name>_male.mesh and so on. Letters, digits and _')
+    size: EnumProperty(name='Texture size', default='2048', items=[(s, s, f'Each model\'s textures at most {s} pixels a side') for s in ('512', '1024', '2048', '4096')])
+    selected: BoolProperty(name='Selected pieces only', default=True,
+        description='On: the selected bound pieces make the item. Off: every bound piece in the file')
+
+    def invoke(self, context, event):
+        context.window_manager.fileselect_add(self); return {'RUNNING_MODAL'}
+
+    def execute(self, context):
+        kenshi = kenshi_folder(context)
+        if not kenshi: self.report({'ERROR'}, 'No Kenshi install found: set its folder in Blendshi\'s preferences'); return {'CANCELLED'}
+        only = set(context.selected_objects) if self.selected else None
+        chosen = [o for o in export.pieces() if only is None or o in only]
+        if not chosen: self.report({'ERROR'}, 'No bound pieces' + (' selected' if self.selected else '') + ': bind them first'); return {'CANCELLED'}
+        if not re.fullmatch(r'\w+', self.item): self.report({'ERROR'}, 'Item name: letters, digits and _ only'); return {'CANCELLED'}
+        work = tempfile.mkdtemp(prefix='blendshi-')
+        try:
+            export.export(work, set(chosen))
+            pieces = [(os.path.join(work, o.name + '.json'), os.path.join(work, o.name + '.glb')) for o in chosen]
+            convert.convert(self.item, bpy.path.abspath(self.directory), int(self.size), pieces, kenshi, log=lambda line: self.report({'INFO'}, line))
+        finally: shutil.rmtree(work, ignore_errors=True)
+        return {'FINISHED'}
+
+
 class BLENDSHI_PT_rig(bpy.types.Panel):
     bl_space_type = 'VIEW_3D'; bl_region_type = 'UI'; bl_category = 'Kenshi'; bl_label = 'Rig and export'
 
@@ -71,10 +101,11 @@ class BLENDSHI_PT_rig(bpy.types.Panel):
             c.label(text=f'Kenshi: {kenshi}' if kenshi else 'Kenshi not found: set it in preferences', icon='NONE' if kenshi else 'ERROR')
             c.operator('blendshi.build_rig')
             return
-        c.operator('blendshi.export', text='Export pieces')
+        c.operator('blendshi.to_kenshi', text='Export to Kenshi')
+        c.operator('blendshi.export', text='Export pieces (.json and .glb)')
 
 
-CLASSES = (BlendshiPreferences, BLENDSHI_OT_build_rig, BLENDSHI_OT_export, BLENDSHI_PT_rig)
+CLASSES = (BlendshiPreferences, BLENDSHI_OT_build_rig, BLENDSHI_OT_export, BLENDSHI_OT_to_kenshi, BLENDSHI_PT_rig)
 
 
 def register():

@@ -9,7 +9,7 @@ animation, and exports the pieces for the game.
   stretch them and **keep them out of the body**. Edit Mode tools fix single parts: hold stiff, rigid on a bone, weights from neighbours,
   blend on bones, restore from the source `.glb`.
 - **Hide the body** by region, as the game's `hide body` does: the region buttons write each piece's list and mask the man under it.
-- **Export** each piece's triangles, weights and textures.
+- **Export to Kenshi**: the item's meshes for men and women on the game's skeletons, and its colour and normal textures as `.dds`.
 
 Blender 4.2 or newer. GPL-3.0-or-later. Nothing of the game ships with Blendshi.
 
@@ -24,7 +24,7 @@ Blender 4.2 or newer. GPL-3.0-or-later. Nothing of the game ships with Blendshi.
 
 [docs/guide.md](docs/guide.md) walks through making a piece. In short: File > New > General, delete the cube, open the 3D view's sidebar (N),
 Kenshi tab > **Build the rig**. Import your model, pose the man's arms into it, select it and click a bind button. Play the animations to check
-it (Dope Sheet > Action Editor), then **Export pieces**.
+it (Dope Sheet > Action Editor), then **Export to Kenshi**.
 
 ## Build from source
 
@@ -41,6 +41,8 @@ blender -b --factory-startup --python tests/build_rig.py -- $env:TEMP\rig.blend
 blender -b $env:TEMP\rig.blend --python tests/test_bind.py
 ```
 
-`tests/test_clips.py` compares the animations read here with a clips file written by Chocolate Robotics Expansion's `ArmourImport clips`.
+`tests/test_clips.py` compares the animations read here with a clips file written by Chocolate Robotics Expansion's `ArmourImport clips`, and
+`tests/test_convert.py` the meshes and textures of Export to Kenshi with `ArmourImport`'s for the same exported pieces
+(`tests/export_pieces.py` exports them from a file).
 
 [CREDITS.md](CREDITS.md) lists whose work is in here.
