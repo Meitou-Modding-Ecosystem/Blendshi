@@ -12,7 +12,7 @@ animation, and exports the pieces for the game.
 - **Export to Kenshi**: the item's meshes for men and women on the game's skeletons, and its colour and normal textures as `.dds`, green
   glass made to glow if you like.
 - **Fix the model**: copy a front skirt to the back, raise sleeves onto the arm line, paint metal where the colour map is plate, split a
-  T-posed cuirass into a chest and rigid arm parts.
+  T-posed cuirass into a chest and rigid arm parts, bake a node-built or multi-material look into one colour and normal map.
 - **Without the window**: `scripts/to_kenshi.py` runs Export to Kenshi from a command line ([guide](docs/guide.md#export-to-kenshi-without-the-window)).
 - **Fit from a spec**, without the window: `scripts/fit.py` puts a model on the man by numbers ([docs/fit-specs.md](docs/fit-specs.md)).
 
@@ -49,6 +49,6 @@ blender -b $env:TEMP\rig.blend --python tests/test_bind.py
 `tests/test_clips.py` compares the animations read here with a clips file written by Chocolate Robotics Expansion's `ArmourImport clips`, and
 `tests/test_convert.py` the meshes and textures of Export to Kenshi with `ArmourImport`'s for the same exported pieces
 (`tests/export_pieces.py` exports them from a file). `tests/test_helpers.py` runs the Fix the model buttons, Load fitted piece and glowing
-lenses on real models. `tests/test_to_kenshi.py` runs `scripts/to_kenshi.py` on a rig file and compares it with ArmourImport's output.
+lenses on real models. `tests/test_bake.py` bakes a made-up two-material piece (no Kenshi install needed; CI runs it). `tests/test_to_kenshi.py` runs `scripts/to_kenshi.py` on a rig file and compares it with ArmourImport's output.
 
 [CREDITS.md](CREDITS.md) lists whose work is in here.
