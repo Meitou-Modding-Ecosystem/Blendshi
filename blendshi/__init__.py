@@ -3,7 +3,7 @@
 # puts a character's worn items from the game on the rig to animate around (look.py) and checks them through a clip (check.py).
 import bpy, os, re, tempfile, shutil
 from bpy.props import BoolProperty, EnumProperty, StringProperty
-from . import bake, bind, check, convert, export, game, helpers, look, rig
+from . import bake, bind, check, clip_export, convert, export, game, helpers, look, rig
 
 
 def prefs(context=None):
@@ -21,11 +21,18 @@ class BlendshiPreferences(bpy.types.AddonPreferences):
     kenshi: StringProperty(name='Kenshi folder', subtype='DIR_PATH',
         description='Your Kenshi install (the folder with kenshi_x64.exe). Left empty, Blendshi looks in KENSHI_PATH, Steam\'s libraries and the '
                     'usual GOG folders')
+    motionlab: StringProperty(name='Motion Lab folder', subtype='DIR_PATH',
+        description='PZA\'s Kenshi Motion Lab, for Export clip to Kenshi: the folder holding its motionlab package (a clone of the repo). Left '
+                    'empty, Blendshi looks in MOTIONLAB, PZA_MOTIONLAB and the installed Motion Lab add-on')
 
     def draw(self, context):
         self.layout.prop(self, 'kenshi')
         found = game.find(self.kenshi)
         self.layout.label(text=f'Reading: {found}' if found else 'No Kenshi install found: set its folder', icon='CHECKMARK' if found else 'ERROR')
+        self.layout.prop(self, 'motionlab')
+        lab = clip_export.find(self.motionlab)
+        self.layout.label(text=f'Motion Lab: {lab}' if lab else 'No Motion Lab found: Export clip to Kenshi needs it',
+                          icon='CHECKMARK' if lab else 'INFO')
 
 
 class BLENDSHI_OT_build_rig(bpy.types.Operator):
@@ -146,10 +153,11 @@ class BLENDSHI_PT_rig(bpy.types.Panel):
         c.separator()
         c.operator('blendshi.import_look', text='Import from Kenshi')
         c.operator('blendshi.check_armour', text='Check the armour')
+        c.operator('blendshi.export_clip', text='Export clip to Kenshi')
 
 
 CLASSES = (BlendshiPreferences, BLENDSHI_OT_build_rig, BLENDSHI_OT_export, BLENDSHI_OT_to_kenshi, BLENDSHI_OT_load_fit, *helpers.CLASSES, *bake.CLASSES,
-           *look.CLASSES, *check.CLASSES, BLENDSHI_PT_rig)
+           *look.CLASSES, *check.CLASSES, *clip_export.CLASSES, BLENDSHI_PT_rig)
 LATE = (BLENDSHI_PT_fix,)
 
 

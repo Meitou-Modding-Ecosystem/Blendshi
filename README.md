@@ -16,6 +16,8 @@ animation, and exports the pieces for the game.
   normal map.
 - **Import from Kenshi**: a character's worn items from the game (and mods that make theirs in code) on the rig, as Meitou draws them,
   to animate around: armour bending with the bones, a weapon on its bone, the body hidden under them ([guide](docs/guide.md#import-from-kenshi)).
+- **Export clip to Kenshi**: an action of the rig as the game's animation file for each race, through PZA's Kenshi Motion Lab, as keyed
+  or cleaned up for a weapon and grip; `hit` markers are the blows; optionally a mod that adds it ([guide](docs/guide.md#export-clip-to-kenshi)).
 - **Check the armour**: plays a clip and lists the frames where a piece sinks into the body or stretches, or a weapon in hand passes through
   the body, and selects the vertices at fault ([guide](docs/guide.md#check-the-armour)).
 - **Without the window**: `scripts/to_kenshi.py` runs Export to Kenshi from a command line ([guide](docs/guide.md#export-to-kenshi-without-the-window)).

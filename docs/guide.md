@@ -95,6 +95,33 @@ the text **Kenshi check** (Scripting workspace), one line a piece and fault, wit
 Last Operation panel checks fewer frames, for a long clip. Nothing else changes. Fix a piece with the binds above (Ease, Keep out of the body,
 the marks), or the clip, and check again.
 
+## Export clip to Kenshi
+
+Writes an action of the rig (a pose of the Skeleton keyed over frames) as the game's animation file, through PZA's Kenshi Motion Lab, which
+Blendshi calls and doesn't copy. Install Motion Lab first: its Blender add-on, or a clone of
+<https://github.com/PZA-Mods/PZAKenshiMotionLab> whose folder you set in Blendshi's preferences (*Motion Lab folder*; `MOTIONLAB` works
+too). The preferences say which Motion Lab they found.
+
+Animate the Skeleton (the rig's own clips, `walk` and the rest, are a place to start), mark each blow with a timeline marker named `hit`
+(M in the timeline, F2 to rename) inside the action's frames, then click **Export clip to Kenshi** in the Kenshi tab and pick a folder:
+
+| Option | What it does |
+| --- | --- |
+| *Action* | The action to write; the Skeleton's current one by default. Its frames are the clip, starting at 0 s. |
+| *Clip name* | The animation's name in the game. Letters, digits and `_`. |
+| *Mode* | *As keyed*: exactly as animated. *Cleaned up*: Motion Lab's clean-up for the weapon and grip (knees and elbows on their hinges, the blade clear of the body, balance, a likeness report); the game names it `pza_<clip>`. |
+| *Races* | Each race's skeleton it is written onto: `<folder>/<race>/<clip>.skeleton`. The jaw bones, which `female_skeleton` lacks, are left out for women. |
+| *Weapon*, *Grip*, *Strike* | For *Cleaned up*: the weapon held, one or two hands, and Motion Lab's Strike Director. |
+| *Root motion* | For *As keyed*: keep the travel (the clip then moves the character), or play in place. |
+| *Make a mod* | Also a mod that adds the clip (`.mod`, `meitou.json`, the animation files) in `<folder>/mod`, its blows at the `hit` markers. |
+
+It also writes `<clip>.glb` (the saved action) and `<clip>.clip.json` (what was written, the blows in seconds). Motion Lab's errors show in
+the Info bar. From a command line, `scripts/export_clip.py` does the same:
+
+```powershell
+& $Blender -b $Rig --python "$Blendshi\scripts\export_clip.py" -- $Out my_attack --action my_attack --races human_male,human_female --package
+```
+
 ## Fix the model
 
 The **Fix the model** panel (Kenshi tab, Object Mode) mends generated models before they are bound. Each works on the selected model in place
