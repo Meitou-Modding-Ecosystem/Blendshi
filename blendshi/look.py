@@ -11,6 +11,8 @@ FORMAT, VERSION = 'blendshi-look', 1
 COLLECTION = 'Kenshi look'
 LOOK = 'kenshi look'
 """Custom property on each imported object: the item (or body part) it shows."""
+LOOK_KIND, LOOK_SLOT = 'kenshi look kind', 'kenshi look slot'
+"""Custom properties on each imported object: its part's kind (body, skinned, attached) and slot (Check the armour tells them apart)."""
 PARTS_MASK = 'kenshi look parts'
 """The Body's vertex group and Mask modifier for what the look's part map hides."""
 KINDS = ('body', 'skinned', 'attached')
@@ -258,7 +260,7 @@ def add_part(part, mesh, skeleton, arm, bind_pose, col):
     else:
         ob.parent = arm; ob.matrix_parent_inverse = Matrix(); ob.matrix_basis = Matrix()
         ob.modifiers.new('Skeleton', 'ARMATURE').object = arm
-    ob[LOOK] = label(part)
+    ob[LOOK] = label(part); ob[LOOK_KIND] = part['kind']; ob[LOOK_SLOT] = part.get('slot') or ''
     if part.get('hideBody'): ob[bind.HIDE_BODY] = ', '.join(part['hideBody'])
     ob.hide_select = True
     return ob, f'{label(part)}: {os.path.basename(mesh)}' + (f' on {part["bone"]}' if attached else '')

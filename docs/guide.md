@@ -72,6 +72,26 @@ The items go into the **Kenshi look** collection (hide it there). They can't be 
 look must be a character on `male_skeleton`; a woman or a race on another skeleton is refused. A look made on another machine finds its
 files in your Kenshi folder; a file that is gone, or a bone the rig lacks, is skipped and named in the report (Info bar).
 
+## Check the armour
+
+Plays the action the Skeleton has (pick one in the Action Editor: a game clip, or one you are making) and lists the frames where something
+goes wrong. Click **Check the armour** in the Kenshi tab. It looks at every piece shown in the viewport, your bound pieces and the items
+Import from Kenshi brought in, and the weapons in hand:
+
+- A piece **sinks into the body**: a vertex goes more than 3 mm under the skin. Each vertex is measured against where it stands in the
+  game's bind pose, so one already under the skin there (a lining) is no fault.
+- A piece **stretches**: an edge grows or shrinks past the Limit beside **Ease where the clips stretch** (2 by default) against the bind pose.
+- A weapon in hand (on a hand's bone, `Bip01 Prop2` in the game) **passes through the body**: its faces cross the skin anywhere but the hands,
+  which hold it. The report names the bones whose skin it crosses. Sheathed weapons are not checked.
+
+The skin is what the game shows: the Body as Hide body's masks leave it (skin they hide is left out, and the report says which masks were on),
+or, when the look brought the race's own body, that body. Hair and the look's body parts are not checked.
+
+It selects the vertices at fault (Edit Mode on your piece shows them), goes to the frame where the worst sinking is, and writes the list into
+the text **Kenshi check** (Scripting workspace), one line a piece and fault, with its frames and how bad. **Every nth frame** in the Adjust
+Last Operation panel checks fewer frames, for a long clip. Nothing else changes. Fix a piece with the binds above (Ease, Keep out of the body,
+the marks), or the clip, and check again.
+
 ## Export clip to Kenshi
 
 Writes an action of the rig (a pose of the Skeleton keyed over frames) as the game's animation file, through PZA's Kenshi Motion Lab, which
