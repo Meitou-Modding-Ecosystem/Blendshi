@@ -14,6 +14,8 @@ animation, and exports the pieces for the game.
 - **Fix the model**: copy a front skirt to the back, raise sleeves onto the arm line, paint metal where the colour map is plate, split a
   T-posed cuirass into a chest and rigid arm parts, bake a node-built or multi-material look, or a high poly, into one colour, metal and
   normal map.
+- **Import from Kenshi**: a character's worn items from the game (and mods that make theirs in code) on the rig, as Meitou draws them,
+  to animate around: armour bending with the bones, a weapon on its bone, the body hidden under them ([guide](docs/guide.md#import-from-kenshi)).
 - **Without the window**: `scripts/to_kenshi.py` runs Export to Kenshi from a command line ([guide](docs/guide.md#export-to-kenshi-without-the-window)).
 - **Fit from a spec**, without the window: `scripts/fit.py` puts a model on the man by numbers ([docs/fit-specs.md](docs/fit-specs.md)).
 
@@ -50,6 +52,7 @@ blender -b $env:TEMP\rig.blend --python tests/test_bind.py
 `tests/test_clips.py` compares the animations read here with a clips file written by Chocolate Robotics Expansion's `ArmourImport clips`, and
 `tests/test_convert.py` the meshes and textures of Export to Kenshi with `ArmourImport`'s for the same exported pieces
 (`tests/export_pieces.py` exports them from a file). `tests/test_helpers.py` runs the Fix the model buttons, Load fitted piece and glowing
-lenses on real models. `tests/test_bake.py` bakes made-up pieces and a high poly onto a low poly (no Kenshi install needed; CI runs it). `tests/test_to_kenshi.py` runs `scripts/to_kenshi.py` on a rig file and compares it with ArmourImport's output.
+lenses on real models. `tests/test_bake.py` bakes made-up pieces and a high poly onto a low poly, and `tests/test_import.py` imports a look on a made-up install
+(`tests/fake_kenshi.py`): neither needs a Kenshi install, and CI runs both. `tests/test_to_kenshi.py` runs `scripts/to_kenshi.py` on a rig file and compares it with ArmourImport's output.
 
 [CREDITS.md](CREDITS.md) lists whose work is in here.
