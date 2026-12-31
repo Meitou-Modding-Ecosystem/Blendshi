@@ -1,0 +1,94 @@
+# Making armour with Blendshi
+
+Blendshi puts the game's man in a Blender file, binds armour to his skeleton the way the game skins worn items, and exports each piece.
+Every button and setting in the Kenshi tab has a tooltip: hover over it.
+
+## Build the rig
+
+1. File > New > General, and delete the cube.
+2. Open the 3D view's sidebar (N) and its **Kenshi** tab, then click **Build the rig**. It reads your Kenshi install (Steam or GOG; set the
+   folder in Blendshi's preferences if it isn't found) and adds:
+   - **Skeleton**: the game's 30-bone `Bip01` skeleton. Its rest (Edit Mode) is the game's bind pose, arms hanging.
+   - **Body**: the man, skinned to it, with the game's skin.
+   - **Actions**: `T-pose` (active, frame 1), `A-pose` (the upper arms 45° down from straight out and 10° forward) and the game's jog, run,
+     walk, crouch walk, sitting chair and idle_stand_normal.
+3. Save the file and keep it as your template: copy it for each new piece or set.
+
+## The steps
+
+1. **Import** the model: File > Import > glTF 2.0 (or any format Blender reads). Use the low poly with its textures baked on.
+2. **Pick the pose** the model was made in: `T-pose` or `A-pose` in the Action Editor (Dope Sheet). Make new pieces in the A-pose: the game's
+   animations hold the upper arm 60 to 80° below the T-pose (walk 62 to 76°, idle 81°, sitting 59°), so a piece bound in the A-pose turns
+   about half as far, and its shoulders stretch far less.
+3. **Fit** it on the man in Object Mode (G, R, S), or pose the man's arms into the sleeves in Pose Mode (R on `Bip01 L UpperArm`,
+   `L Forearm`; never G). Pose one side, then use *Mirror pose L to R*. Never edit the skeleton in Edit Mode. The spine poses the same way: a
+   piece made for a hunched back fits once `Bip01 Spine` turns forward and `Bip01 Spine2` back (R, about 10° each); the bind takes the bend
+   out of its shape, so in the game it fits the unbent man. Spine2 carries the chest, the neck and the arms too, so check the chest and put the
+   arms back into the sleeves before binding.
+4. **Split** parts that must not bend into their own objects: in Edit Mode, L over the part, then P > Selection. Name every object, because
+   its name becomes its file name.
+5. **Bind**: select the pieces (not the Body), then click a bind button in the Kenshi tab. The bind uses the pose showing, so don't change frame
+   or action between posing and binding. A piece brought from another file with shape keys is bound as its keys show it: set them first.
+6. **Fix** stretching in Edit Mode with the vertex buttons (below). Check with the animations: Dope Sheet > Action Editor, pick one, Space.
+7. **Export**: **Export pieces** in the Kenshi tab writes `<piece>.json` (its triangles and weights in the game's bind pose and units) and
+   `<piece>.glb` (its material and textures) for every bound piece into the folder you pick.
+
+## Hiding the body
+
+Kenshi hides the man under worn armour two ways:
+
+- **By region** (`hide body`): head, neck, chest front and back, belly front, lower back, pelvis, and each arm's and leg's three parts. This
+  is a MeitouClient feature (0.48.0 or newer), and the way to hide the body for armour made for it. Set it with the region buttons below; the
+  item's `hide body` field takes the list they write.
+- **By part map** (`hide parts`): bits of a mask painted over the body's texture. The game's own bits are 0x1, 0x2 and 0x4. Every other bit is
+  already used by some mod (Chocolate Robotics Expansion 0x10, 0x80 and 0x100; Kenshi Races 0x200 on every hat; others 0x8, 0x20 and 0x40),
+  so a part map painted with one of them clashes with those mods when both are loaded. Use the game's bits, or regions.
+
+## The Kenshi tab
+
+### Object Mode: select armour meshes
+
+| Button | What it does |
+| --- | --- |
+| Worn: weights from body | Each vertex takes the weights of the man's nearest skin on its own limb: a sleeve only its arm's, the trunk only the trunk's and legs'. Use it for most pieces. |
+| Worn: automatic weights | Blender's bone heat for the pose shown. Smoother on clean, closed meshes; loose parts get no weight (it warns). |
+| Head and neck move it | Off by default: both worn binds move all head and neck weight onto `Bip01 Spine2`, so turning the head moves nothing. Tick it for a hood or collar that should turn. |
+| Smooth over (cm) | 10 by default: both worn binds even out the weights over about this distance, so plates and cloth bend gradually with the arms instead of tearing where the nearest skin changes bone. Larger is smoother but stiffer; 0 keeps each vertex's own weights. |
+| Ease where the clips stretch | After binding, in the pose you bound in: plays the walk, jog, run, idle, crouch walk and sitting clips and evens out the weights with the neighbours' (on the same limb) wherever an edge grows or shrinks past the Limit (2 by default), round after round. Nothing moves in the bind pose. Lower limits ease more and make the piece stiffer; mark stiff parts again afterwards. |
+| Keep out of the body | After Ease, in the pose you bound in: plays the same clips and, wherever the piece goes more than 3 mm into the man (the coat beside the armpit as the arm swings, the belly above the groin as the knee comes up), moves those vertices' weights round after round towards the skin they covered where you bound them, and a few rings round them less, so they move with that skin. Only the trunk and legs, and only what lies within 4 cm of the skin where you bound it: a sleeve's underarm is caught between arm and chest whatever its weights, and a skirt hanging off the legs swings on its own. It never stretches a vertex more than Ease left it, nor sinks the piece deeper anywhere: a change that would is taken back, so on many pieces it changes little. Nothing moves in the bind pose; marked vertices are left alone. Running Ease again afterwards undoes part of it. |
+
+Both worn binds keep weights to their limb, and each vertex ends with no other limb's bones, except within about 10 cm of the shoulder joint, where the trunk and the arm share the clavicle and the spine, and the top of the shoulder (from 3 cm over the joint) the upper arm too. The chest and back beside the armpit take none of the arm: split between the two, they were pulled into the body as the arm swung. The sleeve is found along the mesh: what the piece joins to the upper arm, reached round the sleeve before the trunk reaches it through the armhole. So a sleeve hanging against the hips (arms at the sides, the A-pose, a thick coat sleeve) takes no weight from the trunk or the hips though the hips' skin is nearer, and the trunk under it none from the arm. Cloth nearer the trunk's skin than the arm's, and clear of the arm, starts as trunk: the side of a coat under a wide sleeve cut deep into it, kimono-style, stays on the chest. Under the armpit, where a sleeve joins the chest's side, the sleeve shares the chest's spine over its first 5 cm: 40% at the seam, fading to none, so its edge doesn't swing into the chest on the arm alone. Bound with the arms raised (the A-pose, the T-pose), the sleeve's wall round the armpit (the side facing the trunk: front, bottom and back, down to two thirds of the upper arm, fading out by four fifths) also goes 35% on the upper chest (Spine2) and 14% on its clavicle, the arm keeping just over half: on the arm alone a thick sleeve's wall swung into the chest as the arm came down and opened a slit under the shoulder. A sleeve bound hanging keeps none of it. Nowhere else on a sleeve, and never the hips. A loose part the mesh doesn't join to either goes to the nearest bone, by how thick the man is round each.
+| Bone + Rigid: on this bone | The whole piece on one bone at full weight: it follows the bone and never bends (pauldrons on `UpperArm` or `Clavicle`, a helmet on `Head`). |
+| Mirror pose L to R / R to L | Copies one side's pose to the other. Blender's own X mirror can't pair the game's bone names. |
+| Hide body as in game | Masks the Body as the game hides it. By the part map (`hide parts`): *upper* (trunk and arms, under a cuirass) and *hips* (the pelvis and waist, under greaves), each switched by its box; these two are Chocolate Robotics Expansion's own maps (bits 0x100 and 0x10), there to look under its kind of cuirass and greaves. By region (`hide body`): whatever the pieces shown in the viewport hide; click again after showing or hiding a piece. |
+| *Piece* hides (hide body) | One button per body region the game can hide (head, neck, chest front and back, belly front, lower back, pelvis, and each arm's and leg's upper part, lower part and hand or foot). The buttons write the piece's custom property `hide body` in the game's words (`head, neck`; whole groups as `legs`, `left arm`, `trunk`), which **Export pieces** writes into the piece's `.json`. The Body hides them at once. With no piece active (a fresh template, or the Body selected) the same buttons hide the Body's regions just to look under them; that list is the Body's own and is never exported. A region is found as the engine finds it: by each vertex's heaviest bone, the trunk split at `Bip01 Spine2` into chest and belly and by the spine into front and back. |
+
+Binding a bound piece again redoes it, in the pose showing. To pose the man under a bound piece first, switch off the piece's Armature
+modifier in the viewport (the monitor icon) so it stays put; the bind drops that modifier and binds the piece as it shows. A piece with shape keys (brought from a file where it was made to move) is bound as its keys show it: the bind puts their mix into the mesh and deletes the keys, so set them first. Every bind keeps each piece where it shows, trims to the game's four bones a
+vertex, and marks the piece for **Export pieces**.
+
+### Edit Mode: select vertices of a piece
+
+| Button | What it does |
+| --- | --- |
+| Hold stiff (on the chest) | The vertices on `Bip01 Spine2` alone (group `kenshi hold`): they keep their shape and ride the chest. |
+| Bone + Rigid: on this bone | The vertices on the bone picked alone (group `kenshi rigid: <bone>`). |
+| Unmark | Drops their marks; the weights stay until the next bind. |
+| Weights from neighbours | Each takes the mean weights of its nearest unselected neighbours, for stray vertices that stretch. |
+| Blend on bones (three bones and weights) + Swap L/R | Every selected vertex on the same mix of up to three bones, so a whole part (a canister and its hose) moves as one and doesn't stretch inside. Swap L/R flips the bones to the other side. |
+| Restore selection to .glb | Pick the piece's source `.glb`: the vertices go back to its shape, lined up on the rest of the piece, and are held stiff. |
+
+Marks survive every bind. On a bound piece, every vertex button keeps each vertex where it shows now, so click them in the pose you want the
+part to keep (the T-pose, frame 1), not with an arm lowered.
+
+## Pitfalls
+
+- **Back to the T-pose** (or the A-pose): step a frame (← or →) or pick its action in the Action Editor. Alt+R in Pose Mode clears to the rest pose (arms
+  down), not the T-pose.
+- **Seams**: a `.glb` is split along its UV seams, so one spot can hold several vertices that aren't joined. Weights from neighbours and
+  Blend on bones treat them as one; painting by hand doesn't. Mesh > Clean Up > Merge by Distance (0.0001 m) welds them, but check the
+  shading after.
+- **Select whole parts** with L (and X-ray for the far side). A triangle with some corners on a mark and some not still stretches.
+- Don't use Ctrl+P > With Automatic Weights or Ctrl+P > Bone: the first treats the rest pose as the place, the second leaves no weights
+  for the export.
+

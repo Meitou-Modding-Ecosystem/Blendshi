@@ -1,6 +1,46 @@
 # Blendshi
 
-A Blender extension for making Kenshi armour: put a model on the game's man, weight it to his skeleton so it follows every animation, and
-write it as the game's meshes for men and women.
+A Blender extension for making Kenshi armour. It puts the game's man in your file, binds your armour to his skeleton so it follows every
+animation, and exports the pieces for the game.
 
-GPL-3.0-or-later.
+- **Build the rig** from your own Kenshi install: the man with the game's skin, his 30-bone `Bip01` skeleton, a T-pose, an A-pose and the
+  game's walk, jog, run, idle, crouch walk and sitting animations to check the fit with.
+- **Bind** pieces worn (weights from the man's skin, kept to each limb, smoothed) or rigid on one bone, then **ease** them where the animations
+  stretch them and **keep them out of the body**. Edit Mode tools fix single parts: hold stiff, rigid on a bone, weights from neighbours,
+  blend on bones, restore from the source `.glb`.
+- **Hide the body** by region, as the game's `hide body` does: the region buttons write each piece's list and mask the man under it.
+- **Export** each piece's triangles, weights and textures.
+
+Blender 4.2 or newer. GPL-3.0-or-later. Nothing of the game ships with Blendshi.
+
+## Install
+
+1. Download `blendshi-<version>.zip` from the [releases](https://github.com/Meitou-Modding-Ecosystem/Blendshi/releases).
+2. In Blender: Edit > Preferences > Get Extensions > the menu at the top right (v) > Install from Disk, and pick the zip.
+3. Blendshi finds Kenshi in Steam's libraries or the usual GOG folders. If it doesn't, set the folder in its preferences (Edit > Preferences >
+   Add-ons > Blendshi).
+
+## Use
+
+[docs/guide.md](docs/guide.md) walks through making a piece. In short: File > New > General, delete the cube, open the 3D view's sidebar (N),
+Kenshi tab > **Build the rig**. Import your model, pose the man's arms into it, select it and click a bind button. Play the animations to check
+it (Dope Sheet > Action Editor), then **Export pieces**.
+
+## Build from source
+
+```powershell
+blender --command extension build --source-dir blendshi --output-dir dist
+```
+
+## Tests
+
+They need Blender and a Kenshi install, so they run on your machine, not in CI:
+
+```powershell
+blender -b --factory-startup --python tests/build_rig.py -- $env:TEMP\rig.blend
+blender -b $env:TEMP\rig.blend --python tests/test_bind.py
+```
+
+`tests/test_clips.py` compares the animations read here with a clips file written by Chocolate Robotics Expansion's `ArmourImport clips`.
+
+[CREDITS.md](CREDITS.md) lists whose work is in here.

@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [beta, main]
+
+jobs:
+  extension:
+    runs-on: ubuntu-latest
+    env:
+      BLENDER: blender-4.2.0-linux-x64
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python compiles
+        run: python -m compileall -q blendshi tests
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.BLENDER }}
+          key: ${{ env.BLENDER }}
+      - name: Blender
+        run: |
+          if [ ! -x "$BLENDER/blender" ]; then
+            curl -sSfL "https://download.blender.org/release/Blender4.2/$BLENDER.tar.xz" | tar -xJ
+          fi
+      - name: Validate and build the extension
+        run: |
+          "$BLENDER/blender" --factory-startup --command extension validate blendshi
+          mkdir -p dist
+          "$BLENDER/blender" --factory-startup --command extension build --source-dir blendshi --output-dir dist
+      - name: It registers in Blender
+        run: |
+          "$BLENDER/blender" -b --factory-startup --python-exit-code 1 --python-expr "import sys; sys.path.insert(0, '.'); import blendshi, bpy; blendshi.register(); assert hasattr(bpy.ops.blendshi, 'build_rig') and hasattr(bpy.types.Object, 'kenshi_hide_body'); blendshi.unregister(); print('registered')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blendshi-extension
+          path: dist/*.zip
