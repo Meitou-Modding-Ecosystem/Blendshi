@@ -50,3 +50,11 @@ def look(path):
     mode = m.get('alphaMode', 'OPAQUE')
     out['alpha_cutoff'] = m.get('alphaCutoff', 0.5) if mode == 'MASK' else 0.5 if mode == 'BLEND' else None
     return out
+
+
+def write(path, js, bin_):
+    """A .glb from its JSON and binary chunk (each padded to four bytes, as the format asks)."""
+    text = json.dumps(js, separators=(',', ':')).encode('utf-8'); text += b' ' * (-len(text) % 4)
+    data = bin_ + b'\0' * (-len(bin_) % 4)
+    chunks = struct.pack('<II', len(text), 0x4E4F534A) + text + (struct.pack('<II', len(data), 0x004E4942) + data if data else b'')
+    with open(path, 'wb') as f: f.write(b'glTF' + struct.pack('<II', 2, 12 + len(chunks)) + chunks)
