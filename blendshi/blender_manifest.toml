@@ -13,7 +13,7 @@ license = ["SPDX:GPL-3.0-or-later"]
 copyright = ["2026 Meitou Modding Ecosystem", "2026 PZA (Kenshi Motion Lab readers)"]
 
 [permissions]
-files = "Reads Kenshi's character and item files and look files, and writes exported armour"
+files = "Reads Kenshi's files and look files, writes exported armour"
 
 [build]
 paths_exclude_pattern = ["__pycache__/", "/.git/", "*.zip"]
