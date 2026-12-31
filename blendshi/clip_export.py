@@ -69,7 +69,8 @@ def name_animation(glb, name):
 
 def save_glb(arm, action, path, name):
     """The Skeleton and the man skinned to it (Body: Motion Lab's mod builder reads the skin) with `action` as a .glb whose clip starts at 0 s
-    and is called `name`. The rig's state is put back."""
+    and is called `name`. The rig's state is put back. The scene's timeline is sampled over the action's frames: Blender 4.2 and 4.3 write
+    one frame of an active action alone."""
     scene, view = bpy.context.scene, bpy.context.view_layer
     kept = (arm.animation_data.action if arm.animation_data else None, scene.frame_start, scene.frame_end, scene.frame_current,
             [o for o in bpy.context.selected_objects], view.objects.active, arm.data.pose_position)
@@ -83,7 +84,7 @@ def save_glb(arm, action, path, name):
         for o in taken: o.hide_select = False
         for o in view.objects: o.select_set(o in taken)
         view.objects.active = arm
-        bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_animations=True, export_animation_mode='ACTIVE_ACTIONS',
+        bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_animations=True, export_animation_mode='SCENE',
                                   export_force_sampling=True, export_frame_range=True, export_anim_slide_to_zero=True, export_skins=True,
                                   export_def_bones=False, export_yup=True, export_materials='NONE')
     finally:
