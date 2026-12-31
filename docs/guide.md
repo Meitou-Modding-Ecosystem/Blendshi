@@ -122,6 +122,42 @@ the Info bar. From a command line, `scripts/export_clip.py` does the same:
 & $Blender -b $Rig --python "$Blendshi\scripts\export_clip.py" -- $Out my_attack --action my_attack --races human_male,human_female --package
 ```
 
+## Fit as a race
+
+Makes a race's body for the game from a body of your own: Blendshi hands it, bound to the rig, to Kenshi Races' race import, which fits it
+onto the game's male or female skeleton (slimmed to fit under the game's clothes, the head placed on the neck, the human's weights on the
+torso) and writes the race's files. Blendshi calls the import and doesn't copy it. It needs a clone of Kenshi Races with its submodules and
+the .NET SDK its `global.json` names:
+
+```powershell
+git clone --recurse-submodules https://github.com/Meitou-Modding-Ecosystem/KenshiRaces
+```
+
+Set the clone's folder in Blendshi's preferences (*Kenshi Races folder*; `KENSHI_RACES_PATH` works too); they say whether it is ready.
+
+1. Import your body, stand it on the man and bind it (Object Mode, *Worn: automatic weights*). Play the clips to check it bends. It needs
+   one material with a base colour image: Fix the model > **Bake textures** makes one.
+2. Select it, click **Fit as a race** in the Kenshi tab and pick the folder its files go into: your mod's `<Mod>/items/races`.
+
+| Option | What it does |
+| --- | --- |
+| *Stem* | The files' name, unique across mods: `<your mod folder in lower case>_<race>`. |
+| *Rig* | The skeleton it is fitted to: male, or female (women's animations and voice, the editor's bust sliders). |
+| *Slimming* | 1 slims a body bulkier than the human to fit under clothes; 0 leaves it. |
+| *Human head* | Its head replaced with the human head, its faces and hair (`headless`). |
+| *Skin tone* | The editor's skin tone tints the body, with the human head (`skintone`). |
+| *Palms to the thighs* | The hands turned palm to thigh; not for claws or pincers (`palms`). |
+| *Rigid* | Its own shape and weights kept, for mechanical bodies (`rigid`). |
+| *More options* | Any other option of the race import, as in Kenshi Races' `docs/race-import.md` ("Run it"), e.g. `neck=0.7 bust=female armfill`; put a path with spaces in quotes. |
+
+The import's first run builds it, a minute or two; the status bar says so and Esc stops it. It writes `<stem>.mesh`, `<stem>_d.dds`,
+`<stem>_n.dds` (when the material has a normal map) and `<stem>_parts.png`. The text `Kenshi race` (Scripting workspace, Text Editor) holds
+what the import said and the race's records for your mod's data phase; Kenshi Races' `docs/depending-on-kenshi-races.md` ("Add a subrace or a
+race") has the rest: the dependency, the editor's race group and traits. To dress it, Import from Kenshi puts the game's items on the rig.
+
+The import reads a 3ds Max Biped's joints, so the rig's bones go to it named as a Biped's (`Bip01 Pelvis` as `Bip001 Pelvis`). The game's
+own man sent through it comes back within 1.4 mm on average, on his own bones.
+
 ## Fix the model
 
 The **Fix the model** panel (Kenshi tab, Object Mode) mends generated models before they are bound. Each works on the selected model in place
