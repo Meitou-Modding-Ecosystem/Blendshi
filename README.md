@@ -28,6 +28,8 @@ Blender 4.2 or newer. GPL-3.0-or-later. Nothing of the game ships with Blendshi:
   Meitoos is optional: you need it only to use the exported tattoos in a game.
 - **Fit as a race**: fits a body of your own onto the game's male or female skeleton and writes it as a race's body
   ([guide](docs/guide.md#fit-as-a-race), [every option](docs/races.md)). The fitter comes built in the download for your system.
+- **Limbs and part maps** (from a command line, with the same fitter): prosthetic arms from a model of an arm ([docs/limbs.md](docs/limbs.md)),
+  and part maps for armour that hides the body by bits ([docs/part-maps.md](docs/part-maps.md)).
 - **Check the armour**: plays a clip and lists the frames where a piece sinks into the body or stretches, or a weapon in hand passes through
   the body. It selects the vertices at fault.
 - **Without the window**: `scripts/to_kenshi.py` runs Export to Kenshi from a command line, and `scripts/fit.py` puts a model on the man by
@@ -121,7 +123,7 @@ CI runs these in Blender 4.2 and 5.0. None needs a Kenshi install: `tests/fake_k
 | `tests/test_import.py` | Import from Kenshi on the made-up install. |
 | `tests/test_check.py` | Check the armour with made-up pieces and a blade. |
 | `tests/test_race.py` | Fit as a race against a stand-in fitter. |
-| `fitter/RaceImport.Tests` | The race fitter (`dotnet test fitter/Fitter.slnx`). |
+| `fitter/RaceImport.Tests` | The race fitter, its limb import and part maps (`dotnet test fitter/Fitter.slnx`). |
 | `tests/test_export_clip.py` | Export clip to Kenshi through Motion Lab. |
 
 Run one with `& $Blender -b --factory-startup --python-exit-code 1 --python "$Blendshi\tests\test_tattoo.py"`.

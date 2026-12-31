@@ -60,6 +60,7 @@ From a clone of this repo, with the .NET SDK `fitter/global.json` names and the 
   vertex count, scale, bounds, how many vertices fall in hideable parts, the wing membrane's vertices and the face poses.
 - `tail` and `tailfit` bake a wagging tail and place it on a body ([Tails](#tails)).
 - `human` keeps the game's own human body and only adds parts ([Human body](#human-body)).
+- `limb` makes prosthetic arms ([limbs.md](limbs.md)) and `partmaps` part maps for armour over a hidden body ([part-maps.md](part-maps.md)).
 
 ## Human body
 

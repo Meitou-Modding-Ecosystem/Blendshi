@@ -258,7 +258,8 @@ Kenshi hides the man under worn armour two ways:
   item's `hide body` field takes the list they write.
 - **By part map** (`hide parts`): bits of a mask painted over the body's texture. The game's own bits are 0x1, 0x2 and 0x4. Every other bit is
   already used by some mod (0x8 up to 0x200), so a part map painted with one of them clashes with that mod when both are loaded. Use the
-  game's bits, or regions.
+  game's bits, or regions. The fitter's `partmaps` command writes the part maps for the *upper*, *hips* and *wrists* bits
+  ([part-maps.md](part-maps.md)).
 
 ## The Kenshi tab
 
