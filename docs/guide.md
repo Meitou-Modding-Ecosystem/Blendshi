@@ -59,6 +59,27 @@ The **Fix the model** panel (Kenshi tab, Object Mode) mends generated models bef
 | Split arms off a T-posed cuirass | Cuts it into *chest*, *upper* and *fore*: the arm parts turned down to the man's hanging arms and centred on his forearm. Bind the chest worn, and each arm part rigid on its bones (`Bip01 L UpperArm` and so on, one side at a time; split each part into its two sides first, P > By loose parts), with the skeleton in its rest pose (Armature tab > Rest Position): that is where the parts were put. Plates on a rigid part can't bend or stretch as the arm moves. |
 | Load fitted piece | Brings in a piece fitted from a spec ([fit-specs.md](fit-specs.md)) with its weights and material, to paint its weights by hand. |
 
+## Export to Kenshi without the window
+
+`scripts/to_kenshi.py` does what the **Export to Kenshi** button does, from a command line. It works on a rig file built by Blendshi or by
+Chocolate Robotics Expansion's armour rig:
+
+```powershell
+& $Blender -b $Rig --python-exit-code 1 --python "$Blendshi\scripts\to_kenshi.py" -- $Out my_cuirass --size 2048 --pieces cuirass,pauldrons
+```
+
+| Argument | What it is |
+| --- | --- |
+| `<out folder>` | Where the files go; made if missing. |
+| `<item>` | The files' name: `<item>_male.mesh`, `<item>_female.mesh`, `<item>_d.dds`, `<item>_n.dds`. Letters, digits and `_`. |
+| `--size` | 512, 1024, 2048 (the default) or 4096: the most pixels a side for each piece's texture. |
+| `--pieces` | The objects that make the item, by name, split by commas. Without it, every bound piece in the file. |
+| `--glow`, `--glow-alpha` | `lenses` or `vials`, and the glass's alpha (170 by default), as *Glowing glass* above. |
+
+It reads Kenshi from `KENSHI_PATH`, else Steam's or GOG's folder. It prints a line for each piece and each file it writes, and exits 1 with
+the reason when there is no bound piece, a named piece is missing or not bound, or the conversion fails. One run makes one item: run it
+once per item.
+
 ## Slots
 
 An ARMOUR record's FCS `slot` says where it is worn. Every worn slot is drawn on the man, the same way:
