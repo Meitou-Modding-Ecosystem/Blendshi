@@ -63,12 +63,14 @@ print('Race body ' + stem + ' (male_skeleton.skeleton): 24 vertices')
 
 def fake_program(path, mode=0o755):
     """A program at path (a shell script; a .cmd beside it on Windows) running the stand-in fitter, which notes its arguments, where it ran
-    and the body it got in its folder."""
+    and the body it got in its folder. On Windows an .exe path also gets a file of that name, so the fitter is found there (it is not run
+    there: the tests that run it are skipped on Windows)."""
     folder = os.path.dirname(path); os.makedirs(folder, exist_ok=True)
     script = os.path.join(folder, 'fake_fitter.py')
     with open(script, 'w') as f: f.write(FAKE)
     if os.name == 'nt':
         with open(path + '.cmd', 'w') as f: f.write(f'@"{sys.executable}" "{script}" %*\n')
+        if path.endswith('.exe'): open(path, 'w').close()
     else:
         with open(path, 'w') as f: f.write(f'#!/bin/sh\nexec "{sys.executable}" "{script}" "$@"\n')
         os.chmod(path, mode)
