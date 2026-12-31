@@ -127,7 +127,7 @@ class BLENDSHI_PT_fix(bpy.types.Panel):
         c.label(text='On the selected model, before binding:')
         for op in ('mirror_skirt', 'raise_sleeves', 'paint_metal', 'split_arms'): c.operator(f'blendshi.{op}')
         c.separator(); c.operator('blendshi.load_fit')
-        c.separator(); c.operator('blendshi.bake_textures')
+        c.separator(); c.operator('blendshi.bake_textures'); c.operator('blendshi.bake_from_high')
 
 
 class BLENDSHI_PT_rig(bpy.types.Panel):

@@ -16,7 +16,8 @@ Every button and setting in the Kenshi tab has a tooltip: hover over it.
 
 ## The steps
 
-1. **Import** the model: File > Import > glTF 2.0 (or any format Blender reads). Use the low poly with its textures baked on.
+1. **Import** the model: File > Import > glTF 2.0 (or any format Blender reads). Use the low poly with its textures baked on, or import the high poly too and bake it onto the low
+   poly with **Bake from high poly** (Fix the model, below).
 2. **Pick the pose** the model was made in: `T-pose` or `A-pose` in the Action Editor (Dope Sheet). Make new pieces in the A-pose: the game's
    animations hold the upper arm 60 to 80° below the T-pose (walk 62 to 76°, idle 81°, sitting 59°), so a piece bound in the A-pose turns
    about half as far, and its shoulders stretch far less.
@@ -58,7 +59,8 @@ The **Fix the model** panel (Kenshi tab, Object Mode) mends generated models bef
 | Paint metal where plate | A model whose metal map is empty or faint is dull in the game: paints metal where the colour map is plate (unsaturated, not dark), keeping what is metal already. Makes a metal map if there is none. |
 | Split arms off a T-posed cuirass | Cuts it into *chest*, *upper* and *fore*: the arm parts turned down to the man's hanging arms and centred on his forearm. Bind the chest worn, and each arm part rigid on its bones (`Bip01 L UpperArm` and so on, one side at a time; split each part into its two sides first, P > By loose parts), with the skeleton in its rest pose (Armature tab > Rest Position): that is where the parts were put. Plates on a rigid part can't bend or stretch as the arm moves. |
 | Load fitted piece | Brings in a piece fitted from a spec ([fit-specs.md](fit-specs.md)) with its weights and material, to paint its weights by hand. |
-| Bake textures | Export to Kenshi reads only image textures wired straight into the material, and only a piece's first material. For a piece whose look is built from nodes (a colour ramp, a procedural texture, bump) or spread over several materials, this bakes it with Cycles onto the piece's UVs as one colour image and one normal map (*Size*, 2048 by default), packs both into the file and gives the piece one material with them. The old materials stay in the file. Save the file afterwards to keep the images. It refuses a piece with no UV map, and one whose material reads an image file that is gone (find it with File > External Data > Find Missing Files): Blender would bake it as magenta. |
+| Bake textures | Export to Kenshi reads only image textures wired straight into the material, and only a piece's first material. For a piece whose look is built from nodes (a colour ramp, a procedural texture, bump, a metal mask) or spread over several materials, this bakes it with Cycles into one colour image, one metal map and one normal map (*Size*, 2048 by default), packs them into the file and gives the piece one material with them. Metal keeps its colour: the colour and the metal are baked as each shader's own, not as lit. *UV map*: *New if needed* keeps the piece's UVs unless it has none or they reach outside the square (a texture tiled by its UVs), and then unwraps it again (Smart UV Project). The old materials stay in the file. Save the file afterwards to keep the images. It refuses a piece whose material reads an image file that is gone (find it with File > External Data > Find Missing Files): Blender would bake it as magenta. |
+| Bake from high poly | Select the high poly, then the low poly last: bakes the high poly's colour, metal and the shape of its surface (its normals, bump and normal maps) onto the low poly's UVs, as *Bake textures* does, and hides the high poly. *Reach*: how far apart the two surfaces may lie (2 cm by default); larger finds more, but on a thin plate it can take the far side. *New if needed* also unwraps a low poly whose UVs overlap, since each texel can hold only one spot of the high poly. A bound low poly bakes in its own shape, not the pose showing. |
 
 ## Export to Kenshi without the window
 
@@ -76,7 +78,7 @@ Chocolate Robotics Expansion's armour rig:
 | `--size` | 512, 1024, 2048 (the default) or 4096: the most pixels a side for each piece's texture. |
 | `--pieces` | The objects that make the item, by name, split by commas. Without it, every bound piece in the file. |
 | `--glow`, `--glow-alpha` | `lenses` or `vials`, and the glass's alpha (170 by default), as *Glowing glass* above. |
-| `--bake` | First bakes each piece's materials at `--size`, as *Bake textures* above. The file is not saved. |
+| `--bake` | First bakes each piece's own materials at `--size`, as *Bake textures* above. The file is not saved. |
 
 It reads Kenshi from `KENSHI_PATH`, else Steam's or GOG's folder. It prints a line for each piece and each file it writes, and exits 1 with
 the reason when there is no bound piece, a named piece is missing or not bound, a bake is refused, or the conversion fails. One run makes one item: run it
