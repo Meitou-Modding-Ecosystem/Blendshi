@@ -26,18 +26,19 @@ Blender 4.2 or newer. GPL-3.0-or-later. Nothing of the game ships with Blendshi:
 - **Tattoos**: drag a PNG onto a mesh, slide it into place and curve it round the body. Then paint it into the mesh's texture for good, or
   export it for [Meitoos](https://github.com/Meitou-Modding-Ecosystem/Meitoos), a Meitou mod that lays tattoos on characters in the game.
   Meitoos is optional: you need it only to use the exported tattoos in a game.
+- **Fit as a race**: fits a body of your own onto the game's male or female skeleton and writes it as a race's body
+  ([guide](docs/guide.md#fit-as-a-race), [every option](docs/races.md)). The fitter comes built in the download for your system.
 - **Check the armour**: plays a clip and lists the frames where a piece sinks into the body or stretches, or a weapon in hand passes through
   the body. It selects the vertices at fault.
 - **Without the window**: `scripts/to_kenshi.py` runs Export to Kenshi from a command line, and `scripts/fit.py` puts a model on the man by
   numbers ([docs/fit-specs.md](docs/fit-specs.md)).
 
-Three features need a tool from outside this repo. Everything above works without them:
+Two features need a tool from outside this repo. Everything above works without them:
 
 - **Export clip to Kenshi** writes an action as the game's animation file through PZA's Kenshi Motion Lab
   ([guide](docs/guide.md#export-clip-to-kenshi)).
 - **Import from Kenshi** puts a character's worn items from the game on the rig, from a look file made with Meitou
   ([guide](docs/guide.md#import-from-kenshi)).
-- **Fit as a race** hands a body of your own to the Kenshi Races race import ([guide](docs/guide.md#fit-as-a-race)).
 
 ## Set up
 
@@ -94,9 +95,19 @@ Both ways give the same scene:
 
 ## Build the add-on from source
 
+CI builds a zip for each system, the race fitter inside (`scripts/package.sh`). To build your own on Windows you need the .NET SDK that
+`fitter/global.json` names, and the engine submodule the fitter builds on:
+
 ```powershell
+$Blender = "C:\Program Files\Blender Foundation\Blender 4.2\blender.exe"
+$Blendshi = "C:\Users\me\Blendshi"
+git clone --recurse-submodules https://github.com/Meitou-Modding-Ecosystem/Blendshi $Blendshi
+dotnet publish "$Blendshi\fitter\RaceImport" -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:GenerateDocumentationFile=false -o "$Blendshi\blendshi\fitter"
 & $Blender --command extension build --source-dir "$Blendshi\blendshi" --output-dir "$Blendshi\dist"
 ```
+
+The zip is in `$Blendshi\dist`. Without the `dotnet publish` step the add-on has no fitter of its own; run from the clone (the add-on folder
+linked into Blender's extensions), Fit as a race then builds the fitter from `fitter/` with `dotnet run`.
 
 ## Tests
 
@@ -109,7 +120,8 @@ CI runs these in Blender 4.2 and 5.0. None needs a Kenshi install: `tests/fake_k
 | `tests/test_bake.py` | Baking made-up pieces, and a high poly onto a low poly. |
 | `tests/test_import.py` | Import from Kenshi on the made-up install. |
 | `tests/test_check.py` | Check the armour with made-up pieces and a blade. |
-| `tests/test_race.py` | Fit as a race against a stand-in race import. |
+| `tests/test_race.py` | Fit as a race against a stand-in fitter. |
+| `fitter/RaceImport.Tests` | The race fitter (`dotnet test fitter/Fitter.slnx`). |
 | `tests/test_export_clip.py` | Export clip to Kenshi through Motion Lab. |
 
 Run one with `& $Blender -b --factory-startup --python-exit-code 1 --python "$Blendshi\tests\test_tattoo.py"`.

@@ -25,10 +25,6 @@ class BlendshiPreferences(bpy.types.AddonPreferences):
     motionlab: StringProperty(name='Motion Lab folder', subtype='DIR_PATH',
         description='PZA\'s Kenshi Motion Lab, for Export clip to Kenshi: the folder holding its motionlab package (a clone of the repo). Left '
                     'empty, Blendshi looks in MOTIONLAB, PZA_MOTIONLAB and the installed Motion Lab add-on')
-    kenshi_races: StringProperty(name='Kenshi Races folder', subtype='DIR_PATH',
-        description='A clone of Kenshi Races with its submodules, for Fit as a race (its race import). Left empty, Blendshi looks in '
-                    'KENSHI_RACES_PATH')
-
     def draw(self, context):
         self.layout.prop(self, 'kenshi')
         found = game.find(self.kenshi)
@@ -37,10 +33,9 @@ class BlendshiPreferences(bpy.types.AddonPreferences):
         lab = clip_export.find(self.motionlab)
         self.layout.label(text=f'Motion Lab: {lab}' if lab else 'No Motion Lab found: Export clip to Kenshi needs it',
                           icon='CHECKMARK' if lab else 'INFO')
-        self.layout.prop(self, 'kenshi_races')
-        clone = race.find_clone(self.kenshi_races)
-        problem = race.clone_problem(clone) if clone else 'No Kenshi Races clone found: Fit as a race needs one'
-        self.layout.label(text=problem or f'Kenshi Races: {clone}', icon='INFO' if problem else 'CHECKMARK')
+        found = race.find_fitter()
+        problem = race.fitter_problem(found)
+        self.layout.label(text=problem or f'Race fitter: {found[1]}', icon='INFO' if problem else 'CHECKMARK')
 
 
 class BLENDSHI_OT_build_rig(bpy.types.Operator):
