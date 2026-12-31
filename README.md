@@ -1,69 +1,121 @@
 # Blendshi
 
-A Blender extension for making Kenshi armour. It puts the game's man in your file, binds your armour to his skeleton so it follows every
-animation, and exports the pieces for the game.
+A Blender extension for making Kenshi armour, animations and tattoos. It reads the game's man, his skeleton, his skin and the game's
+animations from your own Kenshi install and builds a scene from them. You bind armour to his skeleton so it follows every animation, then
+export the pieces as the game's files. The files work in Kenshi and in Meitou, the open reimplementation of Kenshi's engine.
 
-- **Build the rig** from your own Kenshi install: the man with the game's skin, his 30-bone `Bip01` skeleton, a T-pose, an A-pose and the
-  game's walk, jog, run, idle, crouch walk and sitting animations to check the fit with.
-- **Bind** pieces worn (weights from the man's skin, kept to each limb, smoothed) or rigid on one bone, then **ease** them where the animations
-  stretch them and **keep them out of the body**. Edit Mode tools fix single parts: hold stiff, rigid on a bone, weights from neighbours,
-  blend on bones, restore from the source `.glb`.
+This page sets up everything: Blender, the add-on and the scene built from your install. To install only the add-on, see
+[README-addon.md](README-addon.md). Once you have the scene, [docs/guide.md](docs/guide.md) walks through making a piece.
+
+Blender 4.2 or newer. GPL-3.0-or-later. Nothing of the game ships with Blendshi: everything is read from your install.
+
+## What it does
+
+- **Build the scene** from your Kenshi install: the man with the game's skin, his 30-bone `Bip01` skeleton, an A-pose, a T-pose, and the
+  game's walk, jog, run, idle, crouch walk and sitting animations to check a fit with. Use the Kenshi tab's button, or
+  `scripts/build_scene.py` from a command line.
+- **Bind** pieces worn (weights from the man's skin, kept to each limb, smoothed) or rigid on one bone. Then **ease** them where the
+  animations stretch them and **keep them out of the body**. Edit Mode tools fix single parts: hold stiff, rigid on a bone, weights from
+  neighbours, blend on bones, restore from the source `.glb`.
 - **Hide the body** by region, as the game's `hide body` does: the region buttons write each piece's list and mask the man under it.
-- **Export to Kenshi**: the item's meshes for men and women on the game's skeletons, and its colour and normal textures as `.dds`, green
-  glass made to glow if you like.
-- **Fix the model**: copy a front skirt to the back, raise sleeves onto the arm line, paint metal where the colour map is plate, split a
-  T-posed cuirass into a chest and rigid arm parts, bake a node-built or multi-material look, or a high poly, into one colour, metal and
-  normal map.
-- **Import from Kenshi**: a character's worn items from the game (and mods that make theirs in code) on the rig, as Meitou draws them,
-  to animate around: armour bending with the bones, a weapon on its bone, the body hidden under them ([guide](docs/guide.md#import-from-kenshi)).
-- **Export clip to Kenshi**: an action of the rig as the game's animation file for each race, through PZA's Kenshi Motion Lab, as keyed
-  or cleaned up for a weapon and grip; `hit` markers are the blows; optionally a mod that adds it ([guide](docs/guide.md#export-clip-to-kenshi)).
-- **Fit as a race**: a body of your own, bound to the rig, handed to Kenshi Races' race import, which fits it to the game's male or female
-  skeleton and writes the race's mesh, textures and part map, with its records for your mod ([guide](docs/guide.md#fit-as-a-race)).
-- **Tattoos**: drag a PNG onto a mesh (or **Add tattoo image**), slide it over the surface into place, and paint it into the mesh's colour
-  texture for good, or export it for [Meitoos](https://github.com/Meitou-Modding-Ecosystem/Meitoos), the mod that lays tattoos on
-  characters in the game ([guide](docs/guide.md#tattoos)).
+- **Export to Kenshi**: the item's meshes for men and women on the game's skeletons, and its colour and normal textures as `.dds`. Green
+  glass can be made to glow if you like.
+- **Fix the model**: copy a front skirt to the back, raise sleeves onto the arm line, paint metal where the colour map is plate, and split a
+  T-posed cuirass into a chest and rigid arm parts. It can also bake a node-built or multi-material look, or a high poly, into one colour,
+  metal and normal map.
+- **Tattoos**: drag a PNG onto a mesh, slide it into place and curve it round the body. Then paint it into the mesh's texture for good, or
+  export it for [Meitoos](https://github.com/Meitou-Modding-Ecosystem/Meitoos), a Meitou mod that lays tattoos on characters in the game.
+  Meitoos is optional: you need it only to use the exported tattoos in a game.
 - **Check the armour**: plays a clip and lists the frames where a piece sinks into the body or stretches, or a weapon in hand passes through
-  the body, and selects the vertices at fault ([guide](docs/guide.md#check-the-armour)).
-- **Without the window**: `scripts/to_kenshi.py` runs Export to Kenshi from a command line ([guide](docs/guide.md#export-to-kenshi-without-the-window)).
-- **Fit from a spec**, without the window: `scripts/fit.py` puts a model on the man by numbers ([docs/fit-specs.md](docs/fit-specs.md)).
+  the body. It selects the vertices at fault.
+- **Without the window**: `scripts/to_kenshi.py` runs Export to Kenshi from a command line, and `scripts/fit.py` puts a model on the man by
+  numbers ([docs/fit-specs.md](docs/fit-specs.md)).
 
-Blender 4.2 or newer. GPL-3.0-or-later. Nothing of the game ships with Blendshi.
+Three features need a tool from outside this repo. Everything above works without them:
 
-## Install
+- **Export clip to Kenshi** writes an action as the game's animation file through PZA's Kenshi Motion Lab
+  ([guide](docs/guide.md#export-clip-to-kenshi)).
+- **Import from Kenshi** puts a character's worn items from the game on the rig, from a look file made with Meitou
+  ([guide](docs/guide.md#import-from-kenshi)).
+- **Fit as a race** hands a body of your own to the Kenshi Races race import ([guide](docs/guide.md#fit-as-a-race)).
 
-1. Download `blendshi-<version>.zip` from the [releases](https://github.com/Meitou-Modding-Ecosystem/Blendshi/releases).
-2. In Blender: Edit > Preferences > Get Extensions > the menu at the top right (v) > Install from Disk, and pick the zip.
-3. Blendshi finds Kenshi in Steam's libraries or the usual GOG folders. If it doesn't, set the folder in its preferences (Edit > Preferences >
-   Add-ons > Blendshi).
+## Set up
 
-## Use
+You need:
 
-[docs/guide.md](docs/guide.md) walks through making a piece. In short: File > New > General, delete the cube, open the 3D view's sidebar (N),
-Kenshi tab > **Build the rig**. Import your model, pose the man's arms into it, select it and click a bind button. Play the animations to check
-it (Dope Sheet > Action Editor), then **Export to Kenshi**.
+- **Blender 4.2 or newer**, from <https://www.blender.org/download/>.
+- **Kenshi**, installed through Steam or GOG. Blendshi reads the character files under its `data` folder.
+- **Blendshi's add-on**. [README-addon.md](README-addon.md) says how to get it and install it.
 
-## Build from source
+### 1. Install the add-on
+
+Follow [README-addon.md](README-addon.md). Then check that Blendshi found Kenshi: Edit > Preferences > Add-ons > Blendshi. It looks in
+`KENSHI_PATH`, Steam's libraries and the usual GOG folders. If it found nothing, set *Kenshi folder* to the folder that holds `kenshi_x64.exe`.
+
+### 2. Build the scene
+
+**In Blender:**
+
+1. File > New > General, and delete the cube.
+2. Open the 3D view's sidebar (N), pick the **Kenshi** tab and click **Build the rig**.
+3. Save the file and keep it as your template: copy it for each new piece or set.
+
+**From a command line**, without opening Blender's window. This needs a copy of this repo, for the script. In PowerShell, set the three
+paths first and use them in each command:
 
 ```powershell
-blender --command extension build --source-dir blendshi --output-dir dist
+$Blender = "C:\Program Files\Blender Foundation\Blender 4.2\blender.exe"
+$Blendshi = "C:\Users\me\Blendshi"
+$Out = "C:\Users\me\Kenshi models"
+git clone https://github.com/Meitou-Modding-Ecosystem/Blendshi $Blendshi
+& $Blender -b --factory-startup --python "$Blendshi\scripts\build_scene.py" -- "$Out\kenshi-rig.blend"
+```
+
+Add the Kenshi folder after the file name if Blendshi doesn't find it: `-- "$Out\kenshi-rig.blend" "D:\Games\Kenshi"`. The script needs no
+installed add-on: it uses the copy in the repo.
+
+### 3. What the scene has
+
+Both ways give the same scene:
+
+- **Skeleton**: the game's 30-bone `Bip01` skeleton. Its rest (Edit Mode) is the game's bind pose, arms hanging. It is selected.
+- **Body**: the man, skinned to it, with the game's skin.
+- **Actions**: `A-pose` (showing; the upper arms 45° down from straight out and 10° forward), `T-pose`, and the game's jog, run, walk,
+  crouch walk, sitting chair and idle_stand_normal.
+- **The timeline at the bottom is the Dope Sheet's Action Editor**, so the Skeleton's action and its keyframes are in view. Pick a pose
+  or clip in its action menu (beside *New*), then press Space or the play button: the frame range is 1 to 30, so it plays at once, at the
+  game's 30 frames a second.
+
+### 4. Make something
+
+- Armour: [docs/guide.md](docs/guide.md), from "The steps".
+- Tattoos: [docs/guide.md#tattoos](docs/guide.md#tattoos). To use them in a game, export them for Meitoos and put them in the folder its
+  page names.
+
+## Build the add-on from source
+
+```powershell
+& $Blender --command extension build --source-dir "$Blendshi\blendshi" --output-dir "$Blendshi\dist"
 ```
 
 ## Tests
 
-They need Blender and a Kenshi install, so they run on your machine, not in CI:
+CI runs these in Blender 4.2 and 5.0. None needs a Kenshi install: `tests/fake_kenshi.py` makes a made-up one.
 
-```powershell
-blender -b --factory-startup --python tests/build_rig.py -- $env:TEMP\rig.blend
-blender -b $env:TEMP\rig.blend --python tests/test_bind.py
-```
+| Test | What it checks |
+| --- | --- |
+| `tests/test_scene.py` | `scripts/build_scene.py`'s scene: the A-pose, frames 1 to 30, the Action Editor in the timeline. |
+| `tests/test_tattoo.py` | Tattoos on made-up meshes: placing, curving, transparent PNGs, painting in and the Meitoos export. |
+| `tests/test_bake.py` | Baking made-up pieces, and a high poly onto a low poly. |
+| `tests/test_import.py` | Import from Kenshi on the made-up install. |
+| `tests/test_check.py` | Check the armour with made-up pieces and a blade. |
+| `tests/test_race.py` | Fit as a race against a stand-in race import. |
+| `tests/test_export_clip.py` | Export clip to Kenshi through Motion Lab. |
 
-`tests/test_clips.py` compares the animations read here with a clips file written by Chocolate Robotics Expansion's `ArmourImport clips`, and
-`tests/test_convert.py` the meshes and textures of Export to Kenshi with `ArmourImport`'s for the same exported pieces
-(`tests/export_pieces.py` exports them from a file). `tests/test_helpers.py` runs the Fix the model buttons, Load fitted piece and glowing
-lenses on real models. `tests/test_bake.py` bakes made-up pieces and a high poly onto a low poly, `tests/test_import.py` imports a look on a made-up install
-(`tests/fake_kenshi.py`), `tests/test_check.py` checks made-up pieces and a blade through a clip on it, and `tests/test_race.py` sends a bound body to a stand-in race
-import, and `tests/test_tattoo.py` lays tattoos on made-up meshes: none needs a Kenshi install, and CI runs them in Blender 4.2 and 5.0. With `BLENDSHI_RACE_IMPORT` set to a Kenshi Races clone and `KENSHI_PATH` to Kenshi,
-`tests/test_race.py` also fits the game's man through the real import and checks he comes back where he was. `tests/test_to_kenshi.py` runs `scripts/to_kenshi.py` on a rig file and compares it with ArmourImport's output.
+Run one with `& $Blender -b --factory-startup --python-exit-code 1 --python "$Blendshi\tests\test_tattoo.py"`.
+
+The others need a Kenshi install and run on your machine. `tests/test_bind.py` checks the binds on a scene built by
+`scripts/build_scene.py`. `tests/test_helpers.py` runs the Fix the model buttons on real models. `tests/test_clips.py`, `tests/test_convert.py`
+and `tests/test_to_kenshi.py` compare Blendshi's output with reference files you pass in; each file's first lines say how to run it.
 
 [CREDITS.md](CREDITS.md) lists whose work is in here.

@@ -30,6 +30,9 @@ FACING = 0.2
 GUTTER = 2
 """Texels the ink spreads past the UV islands' edges, so no seam shows when the texture is filtered."""
 
+CURVE_MAX = math.radians(300)
+"""The most a tattoo bends round: its width laid on an arc of this angle, so a wide one reaches from a side to the back and the front."""
+
 BLENDS = [('MULTIPLY', 'Multiply', 'The skin times the ink: the skin\'s detail and tone show through it, as ink does'),
           ('OVER', 'Over', 'The ink laid over the skin as it is: for marks lighter than the skin, or paint')]
 
@@ -72,6 +75,12 @@ def target_problem(ob):
 
 DECAL = 'blendshi_tattoo'
 """The custom property marking a decal object, holding its image's path."""
+
+ASPECT, CURVE = 'blendshi_tattoo_aspect', 'blendshi_tattoo_curve'
+"""The custom properties holding the decal's image's width over its height and its curve in radians."""
+
+WRAP = 'Wrap onto the mesh'
+"""The decal's shrinkwrap modifier."""
 
 
 def decal_image(decal):
@@ -119,16 +128,46 @@ def add(target, path, size=None):
     name = os.path.splitext(os.path.basename(path))[0]
     ob = bpy.data.objects.new('Tattoo ' + name, _grid('Tattoo ' + name, w / h))
     ob.data.materials.append(_material(image))
-    ob[DECAL] = path; ob.kenshi_tattoo_target = target
+    ob[DECAL] = path; ob[ASPECT] = w / h; ob.kenshi_tattoo_target = target
     side = size or max(target.dimensions) / 10 or 0.1
     ob.scale = (side, side, side)
-    wrap = ob.modifiers.new('Wrap onto the mesh', 'SHRINKWRAP')
-    wrap.target = target; wrap.wrap_method = 'PROJECT'; wrap.use_project_z = True
-    wrap.use_negative_direction = True; wrap.use_positive_direction = True; wrap.offset = side * LIFT
-    wrap.project_limit = side * 0.5
+    wrap = ob.modifiers.new(WRAP, 'SHRINKWRAP')
+    wrap.target = target; wrap.wrap_method = 'PROJECT'
+    wrap.use_negative_direction = True; wrap.use_positive_direction = True
+    _wrap(ob)
     col = target.users_collection[0] if target.users_collection else bpy.context.scene.collection
     col.objects.link(ob)
     return ob
+
+
+def _wrap(decal):
+    """Sets how the decal is wrapped onto its mesh for its size and curve: a flat one straight along its look, a curved one along each
+    point's own normal, reaching as far as its curve takes its sides from the mesh."""
+    wrap = decal.modifiers.get(WRAP)
+    if wrap is None: return
+    side = decal.scale.y; curve = decal.get(CURVE, 0.0)
+    wrap.use_project_z = curve == 0
+    wrap.offset = side * LIFT
+    wrap.project_limit = side * (0.5 + 0.5 * min(curve / math.pi, 1.0))
+
+
+def bend(decal, curve):
+    """Lays the decal's width on an arc of `curve` radians, bowed toward the mesh, so it wraps round a body before it is shrinkwrapped
+    onto it: 0 is flat. The grid is remade from its UV map, so bending again never builds on an earlier bend. Transparent parts stay
+    transparent: only the shape changes."""
+    curve = max(0.0, min(float(curve), CURVE_MAX)); decal[CURVE] = curve
+    me = decal.data; aspect = decal.get(ASPECT)
+    if not aspect:
+        w, h = decal_image(decal).size; aspect = decal[ASPECT] = w / h if w and h else 1.0
+    uv = me.uv_layers.active.data
+    flat = {}
+    for loop in me.loops: flat[loop.vertex_index] = uv[loop.index].uv
+    radius = aspect / curve if curve else 0.0
+    for i, v in enumerate(me.vertices):
+        u, t = flat[i]; x, y = (u - 0.5) * aspect, t - 0.5
+        if radius: v.co = Vector((radius * math.sin(x / radius), y, -radius * (1 - math.cos(x / radius))))
+        else: v.co = Vector((x, y, 0))
+    me.update(); _wrap(decal)
 
 
 def frame(point, normal, up):
@@ -146,6 +185,7 @@ def place(decal, point, normal, up=(0, 0, 1), turn=0.0, size=None):
     side = size or decal.scale.y
     m = frame(point, normal, up) @ Matrix.Rotation(turn, 4, 'Z')
     decal.matrix_world = m @ Matrix.Diagonal((side, side, side, 1))
+    _wrap(decal)
 
 
 def hit(context, target, coord):
@@ -370,8 +410,8 @@ class BLENDSHI_OT_tattoo_add(bpy.types.Operator):
 
 class BLENDSHI_OT_tattoo_place(bpy.types.Operator):
     bl_idname = 'blendshi.tattoo_place'; bl_label = 'Place tattoo'; bl_options = {'REGISTER', 'UNDO'}
-    bl_description = ('Drag the selected tattoo over its mesh: it follows the mouse on the surface. Wheel: size. Ctrl+wheel: turn. Click to '
-                      'put it down, right click or Esc to put it back')
+    bl_description = ('Drag the selected tattoo over its mesh: it follows the mouse on the surface. Wheel: size. Ctrl+wheel: turn. Alt+wheel: '
+                      'curve. Click to put it down, right click or Esc to put it back')
 
     @classmethod
     def poll(cls, context):
@@ -381,10 +421,11 @@ class BLENDSHI_OT_tattoo_place(bpy.types.Operator):
     def invoke(self, context, event):
         self.decal = context.active_object; self.target = self.decal.kenshi_tattoo_target
         if not self.target: self.report({'ERROR'}, 'The tattoo\'s mesh is gone'); return {'CANCELLED'}
+        self.start_curve = self.decal.get(CURVE, 0.0)
         self.start = self.decal.matrix_world.copy(); self.turn = 0.0; self.size = self.decal.scale.y
         self.spot = (self.decal.matrix_world.translation.copy(), (self.decal.matrix_world.to_3x3() @ Vector((0, 0, 1))).normalized())
         self.was_unselectable = self.target.hide_select; self.target.hide_select = True
-        context.workspace.status_text_set('Move: over the mesh  |  Wheel: size  |  Ctrl+wheel: turn  |  Click: put down  |  Right click, Esc: cancel')
+        context.workspace.status_text_set('Move: over the mesh  |  Wheel: size  |  Ctrl+wheel: turn  |  Alt+wheel: curve  |  Click: put down  |  Right click, Esc: cancel')
         context.window_manager.modal_handler_add(self); return {'RUNNING_MODAL'}
 
     def _up(self, context):
@@ -402,13 +443,14 @@ class BLENDSHI_OT_tattoo_place(bpy.types.Operator):
             if spot: self.spot = spot; self._show(context)
         elif event.type in {'WHEELUPMOUSE', 'WHEELDOWNMOUSE'}:
             step = 1 if event.type == 'WHEELUPMOUSE' else -1
-            if event.ctrl or event.shift: self.turn += math.radians(5) * step
+            if event.alt: bend(self.decal, self.decal.get(CURVE, 0.0) + math.radians(10) * step)
+            elif event.ctrl or event.shift: self.turn += math.radians(5) * step
             else: self.size *= 1.1 ** step
             self._show(context)
         elif event.type == 'LEFTMOUSE' and event.value == 'PRESS':
             self._end(context); return {'FINISHED'}
         elif event.type in {'RIGHTMOUSE', 'ESC'} and event.value == 'PRESS':
-            self.decal.matrix_world = self.start; self._end(context); return {'CANCELLED'}
+            self.decal.matrix_world = self.start; bend(self.decal, self.start_curve); self._end(context); return {'CANCELLED'}
         else: return {'PASS_THROUGH'} if event.type in {'MIDDLEMOUSE', 'TRACKPADPAN', 'TRACKPADZOOM'} else {'RUNNING_MODAL'}
         return {'RUNNING_MODAL'}
 
@@ -489,6 +531,9 @@ class BLENDSHI_PT_tattoo(bpy.types.Panel):
         c.operator('blendshi.tattoo_add', icon='IMAGE_DATA')
         c.label(text='Or drag a PNG from your files onto the mesh')
         c.operator('blendshi.tattoo_place', icon='ORIENTATION_NORMAL')
+        ob = context.active_object
+        if ob is not None and ob.get(DECAL) is not None:
+            c.prop(ob, 'kenshi_tattoo_curve', slider=True)
         c.separator()
         c.operator('blendshi.tattoo_apply', icon='BRUSH_DATA')
         c.operator('blendshi.tattoo_export', icon='EXPORT')
@@ -498,12 +543,24 @@ class BLENDSHI_PT_tattoo(bpy.types.Panel):
 CLASSES = (BLENDSHI_OT_tattoo_add, BLENDSHI_OT_tattoo_place, BLENDSHI_OT_tattoo_apply, BLENDSHI_OT_tattoo_export, BLENDSHI_FH_tattoo)
 
 
+def _get_curve(ob): return ob.get(CURVE, 0.0)
+
+
+def _set_curve(ob, value):
+    if ob.get(DECAL) is not None: bend(ob, value)
+
+
 def register():
     bpy.types.Object.kenshi_tattoo_target = PointerProperty(type=bpy.types.Object, name='Tattoo on',
                                                             description='The mesh this tattoo lies on')
+    bpy.types.Object.kenshi_tattoo_curve = FloatProperty(name='Curve', subtype='ANGLE', min=0.0, max=CURVE_MAX, get=_get_curve,
+                                                         set=_set_curve, description='How far the tattoo bends round the body, as the '
+                                                         'angle its width spans: 0 lies flat, more wraps a wide one from the side round to '
+                                                         'the back and front')
 
 
 def unregister():
+    del bpy.types.Object.kenshi_tattoo_curve
     del bpy.types.Object.kenshi_tattoo_target
 
 #endregion
