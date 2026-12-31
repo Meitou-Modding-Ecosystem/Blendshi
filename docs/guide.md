@@ -58,6 +58,7 @@ The **Fix the model** panel (Kenshi tab, Object Mode) mends generated models bef
 | Paint metal where plate | A model whose metal map is empty or faint is dull in the game: paints metal where the colour map is plate (unsaturated, not dark), keeping what is metal already. Makes a metal map if there is none. |
 | Split arms off a T-posed cuirass | Cuts it into *chest*, *upper* and *fore*: the arm parts turned down to the man's hanging arms and centred on his forearm. Bind the chest worn, and each arm part rigid on its bones (`Bip01 L UpperArm` and so on, one side at a time; split each part into its two sides first, P > By loose parts), with the skeleton in its rest pose (Armature tab > Rest Position): that is where the parts were put. Plates on a rigid part can't bend or stretch as the arm moves. |
 | Load fitted piece | Brings in a piece fitted from a spec ([fit-specs.md](fit-specs.md)) with its weights and material, to paint its weights by hand. |
+| Bake textures | Export to Kenshi reads only image textures wired straight into the material, and only a piece's first material. For a piece whose look is built from nodes (a colour ramp, a procedural texture, bump) or spread over several materials, this bakes it with Cycles onto the piece's UVs as one colour image and one normal map (*Size*, 2048 by default), packs both into the file and gives the piece one material with them. The old materials stay in the file. Save the file afterwards to keep the images. It refuses a piece with no UV map, and one whose material reads an image file that is gone (find it with File > External Data > Find Missing Files): Blender would bake it as magenta. |
 
 ## Export to Kenshi without the window
 
@@ -75,9 +76,10 @@ Chocolate Robotics Expansion's armour rig:
 | `--size` | 512, 1024, 2048 (the default) or 4096: the most pixels a side for each piece's texture. |
 | `--pieces` | The objects that make the item, by name, split by commas. Without it, every bound piece in the file. |
 | `--glow`, `--glow-alpha` | `lenses` or `vials`, and the glass's alpha (170 by default), as *Glowing glass* above. |
+| `--bake` | First bakes each piece's materials at `--size`, as *Bake textures* above. The file is not saved. |
 
 It reads Kenshi from `KENSHI_PATH`, else Steam's or GOG's folder. It prints a line for each piece and each file it writes, and exits 1 with
-the reason when there is no bound piece, a named piece is missing or not bound, or the conversion fails. One run makes one item: run it
+the reason when there is no bound piece, a named piece is missing or not bound, a bake is refused, or the conversion fails. One run makes one item: run it
 once per item.
 
 ## Slots
