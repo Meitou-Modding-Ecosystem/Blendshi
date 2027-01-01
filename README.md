@@ -30,6 +30,8 @@ Blender 4.2 or newer. GPL-3.0-or-later. Nothing of the game ships with Blendshi:
 - **Tattoos**: drag a PNG onto a mesh, slide it into place and curve it round the body. Then paint it into the mesh's texture for good, or
   export it for [Meitoos](https://github.com/Meitou-Modding-Ecosystem/Meitoos), a Meitou mod that lays tattoos on characters in the game.
   Meitoos is optional: you need it only to use the exported tattoos in a game.
+- **Line up on the man**: stands a body of your own on the man to bind it, scaled to his height, in the T-pose or A-pose nearest its arms
+  ([guide](docs/guide.md#fit-as-a-race)).
 - **Fit as a race**: fits a body of your own onto the game's male or female skeleton and writes it as a race's body
   ([guide](docs/guide.md#fit-as-a-race), [every option](docs/races.md)). The fitter comes built in the download for your system.
 - **Limbs and part maps** (from a command line, with the same fitter): prosthetic arms from a model of an arm ([docs/limbs.md](docs/limbs.md)),
@@ -43,7 +45,7 @@ Two features need a tool from outside this repo. Everything above works without 
 
 - **Export clip to Kenshi** writes an action as the game's animation file through PZA's Kenshi Motion Lab
   ([guide](docs/guide.md#export-clip-to-kenshi)).
-- **Import from Kenshi** puts a character's worn items from the game on the rig, from a look file made with Meitou
+- **Import from Kenshi** puts a character's worn items from the game on the man or the woman, from a look file made with Meitou
   ([guide](docs/guide.md#import-from-kenshi)).
 
 ## Set up
@@ -127,9 +129,9 @@ CI runs these in Blender 4.2 and 5.0. None needs a Kenshi install: `tests/fake_k
 | `tests/test_scene.py` | `scripts/build_scene.py`'s scene: the A-pose, frames 1 to 30, the Action Editor in the timeline. |
 | `tests/test_tattoo.py` | Tattoos on made-up meshes: placing, curving, transparent PNGs, painting in and the Meitoos export. |
 | `tests/test_bake.py` | Baking made-up pieces, and a high poly onto a low poly. |
-| `tests/test_import.py` | Import from Kenshi on the made-up install. |
+| `tests/test_import.py` | Import from Kenshi on the made-up install, for the man and the woman. |
 | `tests/test_check.py` | Check the armour with made-up pieces and a blade. |
-| `tests/test_race.py` | Fit as a race against a stand-in fitter. |
+| `tests/test_race.py` | Fit as a race against a stand-in fitter, and Line up on the man. |
 | `fitter/RaceImport.Tests` | The race fitter, its limb import and part maps (`dotnet test fitter/Fitter.slnx`). |
 | `tests/test_export_clip.py` | Export clip to Kenshi through Motion Lab. |
 | `tests/test_woman.py` | The woman: her body, poses and clips, and Show the woman with a bound piece against its export. |

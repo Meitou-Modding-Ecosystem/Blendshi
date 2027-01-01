@@ -162,6 +162,7 @@ class BLENDSHI_PT_rig(bpy.types.Panel):
         c.operator('blendshi.switch_body', text='Show the man' if shows else 'Show the woman', icon='ARROW_LEFTRIGHT')
         if shows:
             c.label(text='The pieces show on her as exported. Bind, edit and export on the man', icon='INFO')
+            c.operator('blendshi.import_look', text='Import from Kenshi')
             c.operator('blendshi.check_armour', text='Check the armour')
             c.operator('blendshi.import_clips', text='Import clips from a .skeleton')
             c.operator('blendshi.export_clip', text='Export clip to Kenshi')
@@ -175,6 +176,7 @@ class BLENDSHI_PT_rig(bpy.types.Panel):
         c.operator('blendshi.import_clips', text='Import clips from a .skeleton')
         c.operator('blendshi.export_clip', text='Export clip to Kenshi')
         c.separator()
+        c.operator('blendshi.line_up', text='Line up on the man')
         c.operator('blendshi.fit_race', text='Fit as a race')
 
 

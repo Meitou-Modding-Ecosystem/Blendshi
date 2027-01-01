@@ -2,7 +2,8 @@
 # her A-pose, T-pose and the game's clips from female_skeleton as actions named `<clip> female`. The Switch button shows one or the other.
 # Everything is made and bound on the man; showing the woman hides him and puts each bound piece on her as Export to Kenshi writes it for
 # her (convert.Wearers: moved with its bones from his bind pose to hers, the torso out of her skin), in the collection `Kenshi woman`. Those
-# copies are only to look at: they are made again at each switch, and dropped when the man shows again.
+# copies are only to look at: they are made again at each switch, and dropped when the man shows again. What else is on her (the items Import
+# from Kenshi put on her) shows with her and hides with her.
 import bpy, os
 from . import bind, clips, convert, export, game, rig
 
@@ -11,6 +12,8 @@ SUFFIX = ' female'
 COPIES = 'Kenshi woman'
 HIDDEN = 'kenshi hidden for the woman'
 """On the man's objects the switch hid, so showing him again shows just those: whether each was left out of renders before."""
+HER_HIDDEN = 'kenshi hidden for the man'
+"""The same on what else is on the woman (items Import from Kenshi put on her), hidden while the man shows."""
 
 
 def has_files(kenshi):
@@ -59,7 +62,8 @@ def counterpart(name, to):
 
 
 def mans_objects(man):
-    """The man and what he shows: his Skeleton, his Body, and every object parented or skinned to him (bound pieces, imported items)."""
+    """The man and what he shows: his Skeleton, his Body, and every object parented or skinned to him (bound pieces, imported items). Also
+    serves for the woman's skeleton."""
     out = [man]
     for o in bpy.data.objects:
         if o == man: continue
@@ -67,6 +71,18 @@ def mans_objects(man):
         while p and p != man: p = p.parent
         if p == man or any(m.type == 'ARMATURE' and m.object == man for m in getattr(o, 'modifiers', ())): out.append(o)
     return out
+
+
+def hide(objs, mark):
+    """Hides the shown objects, in renders too, marking each with whether it was left out of renders before."""
+    for o in objs:
+        if not o.hide_viewport: o[mark] = o.hide_render; o.hide_viewport = o.hide_render = True
+
+
+def unhide(mark):
+    """Shows again the objects `hide` marked, as they were."""
+    for o in bpy.data.objects:
+        if mark in o: o.hide_viewport = False; o.hide_render = bool(o[mark]); del o[mark]
 
 
 def drop_copies():
@@ -125,9 +141,9 @@ def show(to, kenshi=None):
     if to == 'female':
         if not kenshi: raise ValueError('No Kenshi install found: set its folder in Blendshi\'s preferences')
         pieces = [o for o in export.pieces() if o.visible_get()]
-        for o in mans_objects(man):
-            if not o.hide_viewport: o[HIDDEN] = o.hide_render; o.hide_viewport = o.hide_render = True
+        hide(mans_objects(man), HIDDEN)
         for o in (arm, woman_body): o.hide_viewport = o.hide_render = False
+        unhide(HER_HIDDEN)
         man_body = bpy.data.objects.get('Body')
         for n in bind.REGIONS:
             if man_body and n in man_body.modifiers and n in woman_body.modifiers:
@@ -139,9 +155,9 @@ def show(to, kenshi=None):
         line = f'Showing the woman, {len(pieces)} piece(s) on her as exported'
         active = arm
     else:
+        hide([o for o in mans_objects(arm) if o not in (arm, woman_body)], HER_HIDDEN)
         for o in (arm, woman_body): o.hide_viewport = o.hide_render = True
-        for o in bpy.data.objects:
-            if HIDDEN in o: o.hide_viewport = False; o.hide_render = bool(o[HIDDEN]); del o[HIDDEN]
+        unhide(HIDDEN)
         line = 'Showing the man'
         active = man
     active.animation_data_create(); active.animation_data.action = bpy.data.actions.get(counterpart(now, to))
