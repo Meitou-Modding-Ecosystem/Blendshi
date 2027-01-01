@@ -1,0 +1,76 @@
+name: Release
+
+# On each push to main: when blendshi/blender_manifest.toml names a version with no tag v<version> yet, builds each platform's download
+# (scripts/package.sh, the race fitter inside), writes the extensions feed index.json over them, tags the commit and publishes a GitHub
+# release with the zips and the feed. A push that doesn't raise the version does nothing.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      BLENDER: blender-4.2.0-linux-x64
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        id: version
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' blendshi/blender_manifest.toml)
+          [ -n "$version" ] || { echo "No version in blendshi/blender_manifest.toml"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+            echo "v$version is released already: nothing to do"; echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Engine for the race fitter
+        if: steps.version.outputs.new == 'true'
+        run: git submodule update --init --depth 1 engine
+      - uses: actions/setup-dotnet@v4
+        if: steps.version.outputs.new == 'true'
+        with:
+          dotnet-version: 11.0.x
+      - uses: actions/cache@v4
+        if: steps.version.outputs.new == 'true'
+        with:
+          path: ${{ env.BLENDER }}
+          key: ${{ env.BLENDER }}
+      - name: Blender
+        if: steps.version.outputs.new == 'true'
+        run: |
+          if [ ! -x "$BLENDER/blender" ]; then
+            curl -sSfL "https://download.blender.org/release/Blender4.2/$BLENDER.tar.xz" | tar -xJ
+          fi
+      - name: Each platform's download
+        if: steps.version.outputs.new == 'true'
+        run: scripts/package.sh "$BLENDER/blender"
+      - name: The extensions feed
+        if: steps.version.outputs.new == 'true'
+        run: |
+          "$BLENDER/blender" --factory-startup --command extension server-generate --repo-dir dist
+          test "$(ls dist/blendshi-*.zip | wc -l)" -eq 4
+          grep -q '"archive_url": "./blendshi-' dist/index.json
+      - name: Publish
+        if: steps.version.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          {
+            echo "Blendshi $VERSION for Blender 4.2 and newer."
+            echo
+            echo "Download the zip for your system and install it in Blender (Edit > Preferences > Get Extensions > Install from Disk); don't unzip it."
+            echo "To get updates inside Blender, add this repository there: https://github.com/Meitou-Modding-Ecosystem/Blendshi/releases/latest/download/index.json"
+          } > notes.md
+          gh release create "v$VERSION" dist/blendshi-*.zip dist/index.json --target "$GITHUB_SHA" --title "Blendshi $VERSION" \
+            --notes-file notes.md --generate-notes
