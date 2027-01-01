@@ -1,6 +1,7 @@
 # Tattoos on made-up meshes, no Kenshi install needed: a PNG laid on a flat panel and round a cylinder, painted into the texture (multiply,
 # over, strength, a second tattoo onto the same copy, the original kept), the far side and the uncovered skin untouched, written for Meitoos
-# (ink alone, its .json), placing on the surface, and the meshes a tattoo is refused for.
+# (ink alone, its .json), placing on the surface, over a chest's curve, a band wrapped round a torso's side, Hide body's masks, and the
+# meshes a tattoo is refused for.
 #   blender -b --factory-startup --python-exit-code 1 --python tests/test_tattoo.py
 import bpy, sys, os, json, math, tempfile
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -169,6 +170,67 @@ check(np.allclose([v.co.z for v in d.data.vertices], 0) and abs(max(v.co.x for v
       'back to 0 it is flat again, its full width')
 d.kenshi_tattoo_curve = math.radians(1000)
 check(abs(d.kenshi_tattoo_curve - tattoo.CURVE_MAX) < 1e-5, 'the curve stops at its most')
+
+# Over a chest's curve: a flat tattoo lies on the outer side of the surface everywhere, none of it inside the body
+fresh()
+bpy.ops.mesh.primitive_grid_add(x_subdivisions=80, y_subdivisions=80, size=0.5, rotation=(math.radians(90), 0, 0))
+chest = bpy.context.active_object; chest.name = 'Chest'; bpy.ops.object.transform_apply(rotation=True)
+for v in chest.data.vertices:
+    x, z = v.co.x, v.co.z
+    v.co.y = -0.04 * (math.exp(-((x - 0.08) ** 2 + z ** 2) / 0.004) + math.exp(-((x + 0.08) ** 2 + z ** 2) / 0.004)) + 0.3 * x * x
+bpy.ops.object.shade_smooth(); im = skin(chest, 'male_chest', size=256)
+d = tattoo.add(chest, png('sun', 64, 64, red_square), size=0.15)
+tattoo.place(d, Vector((0.03, -0.004, 0)), Vector((0, -1, 0)))
+dg = bpy.context.evaluated_depsgraph_get(); dg.update()
+from mathutils.bvhtree import BVHTree
+tree = BVHTree.FromObject(chest.evaluated_get(dg), dg); ev = d.evaluated_get(dg)
+above = []
+for v in ev.data.vertices:
+    q = ev.matrix_world @ v.co; loc, nor, _, _ = tree.find_nearest(q); above.append((q - loc).dot(nor))
+above = np.array(above); lift = 0.15 * tattoo.LIFT
+check(above.min() > lift * 0.5 and above.max() < lift * 2,
+      f'a flat tattoo over a chest lies just outside the skin ({above.min() * 1000:.2f} to {above.max() * 1000:.2f} mm; {lift * 1000:.2f} asked)')
+
+# A band wrapped from the back round the side of a torso: on the skin all along, and all of it inked
+fresh()
+bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=1, depth=0.6, end_fill_type='NOTHING')
+torso = bpy.context.active_object; torso.name = 'Torso'; torso.scale = (0.17, 0.11, 1); bpy.ops.object.transform_apply(scale=True)
+uvl = torso.data.uv_layers.active.data
+for poly in torso.data.polygons:                              # front and back apart, as Kenshi's bodies are laid out
+    back = sum(torso.data.vertices[i].co.y for i in poly.vertices) > 0
+    for li in poly.loop_indices:
+        c = torso.data.vertices[torso.data.loops[li].vertex_index].co
+        uvl[li].uv = ((c.x / 0.17 * 0.5 + 0.5) * 0.5 + (0.5 if back else 0), c.z / 0.6 + 0.5)
+bpy.ops.object.shade_smooth(); im = skin(torso, 'male_torso', size=512)
+d = tattoo.add(torso, png('band', 200, 50, lambda p: p.__setitem__((slice(None), slice(None)), (1, 0, 0, 1))), size=0.1)
+a = math.radians(50)
+tattoo.place(d, Vector((0.17 * math.cos(a), 0.11 * math.sin(a), 0)), Vector((math.cos(a) / 0.17, math.sin(a) / 0.11, 0)).normalized())
+d.kenshi_tattoo_curve = math.radians(150)
+dg = bpy.context.evaluated_depsgraph_get(); dg.update(); ev = d.evaluated_get(dg)
+pts = np.array([tuple(ev.matrix_world @ v.co) for v in ev.data.vertices])
+ring = np.abs(np.hypot(pts[:, 0] / 0.17, pts[:, 1] / 0.11) - 1)
+check(ring.max() < 0.02, f'the band lies on the torso all along ({ring.max():.3f} off its outline at most)')
+spans = np.degrees(np.arctan2(pts[:, 1] / 0.11, pts[:, 0] / 0.17))
+check(spans.min() < 0 < spans.max(), f'it wraps from the back round past the side ({spans.min():.0f} to {spans.max():.0f} degrees)')
+layer = tattoo.ink(torso, [d], im.size)
+corners, normals, uvs = tattoo._triangles(torso, dg)
+area = sum(np.linalg.norm(np.cross(c[1] - c[0], c[2] - c[0])) / 2 for c in corners)
+want = 0.4 * 0.1 / area * 512 * 512                           # each half of the texture holds half the torso
+got = (layer[..., 3] > 0.5).sum()
+check(got > want * 0.9, f'all of the band is inked, the side too ({got} texels for about {want:.0f})')
+
+# Hide body's masks: a tattoo turns them off on its mesh, and the ink reaches the skin they hide
+fresh()
+bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=0.5, depth=2, calc_uvs=True)
+cyl = bpy.context.active_object; im = skin(cyl, 'male_body', size=128)
+g = cyl.vertex_groups.new(name='upper'); g.add([v.index for v in cyl.data.vertices], 1.0, 'REPLACE')
+mask = cyl.modifiers.new('upper', 'MASK'); mask.vertex_group = 'upper'; mask.invert_vertex_group = True
+d = tattoo.add(cyl, png('dot', 16, 16, red_square), size=0.5)
+check(not mask.show_viewport, 'adding a tattoo turns off the mesh\'s masks')
+tattoo.place(d, Vector((0, -0.5, 0)), Vector((0, -1, 0)))
+mask.show_viewport = True
+layer = tattoo.ink(cyl, [d], im.size)
+check((layer[..., 3] > 0.5).any() and mask.show_viewport, 'the ink reaches skin a mask hides, and the mask stays as it was')
 
 # Refusals
 bpy.ops.mesh.primitive_cube_add(); bare = bpy.context.active_object

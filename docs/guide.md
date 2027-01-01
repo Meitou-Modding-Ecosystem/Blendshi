@@ -202,6 +202,9 @@ Lays a PNG on a mesh (the rig's Body, a race's body, a piece of armour) and pain
 [Meitoos](https://github.com/Meitou-Modding-Ecosystem/Meitoos), the mod that lays tattoos on characters in the game. Draw the tattoo as ink on a
 transparent background: what is clear stays skin. The **Tattoos** panel is in the Kenshi tab (Object Mode).
 
+A rig fresh from **Build the rig** has *Hide body as in game*'s *upper* mask on, which hides the chest and arms. Adding a tattoo turns the
+mesh's masks off, so you see and reach the skin; the ink also reaches skin a mask hides if you turn one on again.
+
 1. **Drag a PNG** from your file browser onto the mesh in the 3D view (pick *Tattoo (Blendshi)* if Blender asks), or select the mesh and click
    **Add tattoo image**. The tattoo lands where you dropped it, or in the middle of the view, wrapped onto the surface (a Shrinkwrap modifier
    on a fine grid), so it bends round an arm or a chest.

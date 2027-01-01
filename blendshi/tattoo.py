@@ -18,8 +18,9 @@ MEITOOS_URL = 'https://github.com/Meitou-Modding-Ecosystem/Meitoos'
 GRID = 32
 """The decal's grid, faces a side: enough to bend round a forearm."""
 
-LIFT = 0.002
-"""How far the decal floats over the surface, a share of its size: it shows over the mesh without hiding in it."""
+LIFT = 0.004
+"""How far the decal floats over the surface, a share of its size, always on the surface's outer side: it shows over the mesh without
+hiding in it."""
 
 REACH = 0.04
 """How far from the decal a point of the surface may lie and still take its ink, a share of its size: the far side of a limb lies farther."""
@@ -120,6 +121,14 @@ def _material(image):
     return m
 
 
+def unmask(target):
+    """Turns off the target's Mask modifiers shown in the viewport (Hide body as in game's, on after Build the rig), so a tattoo wraps onto
+    the skin they hide and its ink reaches it. Returns how many it turned off."""
+    masks = [m for m in target.modifiers if m.type == 'MASK' and m.show_viewport]
+    for m in masks: m.show_viewport = False
+    return len(masks)
+
+
 def add(target, path, size=None):
     """A decal of the PNG at `path` for the target mesh, `size` high (a tenth of the mesh's largest side by default), its image's aspect."""
     image = bpy.data.images.load(path, check_existing=True)
@@ -128,6 +137,7 @@ def add(target, path, size=None):
     name = os.path.splitext(os.path.basename(path))[0]
     ob = bpy.data.objects.new('Tattoo ' + name, _grid('Tattoo ' + name, w / h))
     ob.data.materials.append(_material(image))
+    unmask(target)
     ob[DECAL] = path; ob[ASPECT] = w / h; ob.kenshi_tattoo_target = target
     side = size or max(target.dimensions) / 10 or 0.1
     ob.scale = (side, side, side)
@@ -145,10 +155,13 @@ def _wrap(decal):
     point's own normal, reaching as far as its curve takes its sides from the mesh."""
     wrap = decal.modifiers.get(WRAP)
     if wrap is None: return
-    side = decal.scale.y; curve = decal.get(CURVE, 0.0)
+    curve = decal.get(CURVE, 0.0)
+    # The modifier measures in the decal's own units, which its scale already makes its size: a limit or offset multiplied by the size
+    # again reached only a fraction of it, and a tattoo over a chest's curve stayed flat, half inside the body.
     wrap.use_project_z = curve == 0
-    wrap.offset = side * LIFT
-    wrap.project_limit = side * (0.5 + 0.5 * min(curve / math.pi, 1.0))
+    wrap.wrap_mode = 'ABOVE_SURFACE'
+    wrap.offset = LIFT
+    wrap.project_limit = 0.5 + 0.5 * min(curve / math.pi, 1.0)
 
 
 def bend(decal, curve):
@@ -280,8 +293,18 @@ def _spread(ink, covered, steps=GUTTER):
 
 def ink(target, decal_objects, size, depsgraph=None):
     """The decals' ink over the target's texture layout: h x w x 4 float (colour, coverage), rows bottom to top. Later decals lie over
-    earlier ones."""
+    earlier ones. The target's masks are off meanwhile, so skin Hide body hides takes its ink too."""
+    masks = [m for m in target.modifiers if m.type == 'MASK' and m.show_viewport]
+    for m in masks: m.show_viewport = False
+    try: return _ink(target, decal_objects, size, depsgraph)
+    finally:
+        for m in masks: m.show_viewport = True
+
+
+def _ink(target, decal_objects, size, depsgraph):
+    """ink() with the target's masks off."""
     depsgraph = depsgraph or bpy.context.evaluated_depsgraph_get()
+    depsgraph.update()
     w, h = size
     corners, normals, uvs = _triangles(target, depsgraph)
     out = np.zeros((h, w, 4), np.float32); covered = np.zeros((h, w), bool)
@@ -393,8 +416,10 @@ class BLENDSHI_OT_tattoo_add(bpy.types.Operator):
         target = target or (active.kenshi_tattoo_target if active and active.get(DECAL) else active)
         problem = target_problem(target)
         if problem: self.report({'ERROR'}, problem); return {'CANCELLED'}
+        masked = any(m.type == 'MASK' and m.show_viewport for m in target.modifiers)
         try: decal = add(target, bpy.path.abspath(self.filepath))
         except (RuntimeError, ValueError) as e: self.report({'ERROR'}, str(e)); return {'CANCELLED'}
+        if masked: self.report({'INFO'}, f'Turned off Hide body\'s masks on {target.name}, so the tattoo reaches the skin they hid')
         spot = hit(context, target, coord) if self.dropped and coord and in_view else None
         if spot is None and in_view:
             r = context.region; spot = hit(context, target, (r.width / 2, r.height / 2))
