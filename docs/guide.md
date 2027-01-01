@@ -170,9 +170,12 @@ Makes a race's body for the game from a body of your own: Blendshi hands it, bou
 game's male or female skeleton (slimmed to fit under the game's clothes, the head placed on the neck, the human's weights on the torso) and
 writes the race's files. The fitter comes built in your platform's Blendshi download; the preferences say whether it was found.
 
-1. Import your body, stand it on the man and bind it (Object Mode, *Worn: automatic weights*). Play the clips to check it bends. It needs
-   one material with a base colour image: Fix the model > **Bake textures** makes one.
-2. Select it, click **Fit as a race** in the Kenshi tab and pick the folder its files go into: your mod's `<Mod>/items/races`.
+1. Import your body, select it and click **Line up on the man** in the Kenshi tab: it is scaled to his height, its soles put on his and its
+   chest over his, and the man takes the T-pose or the A-pose, whichever is nearer its arms (the redo panel picks the pose, or keeps its
+   size). Its own rig, if it came with one, moves with it. It should face -Y, as the man does (a .glb imports so).
+2. Bind it (Object Mode, *Worn: automatic weights*). Play the clips to check it bends. It needs one material with a base colour image: Fix the
+   model > **Bake textures** makes one.
+3. Select it, click **Fit as a race** in the Kenshi tab and pick the folder its files go into: your mod's `<Mod>/items/races`.
 
 | Option | What it does |
 | --- | --- |

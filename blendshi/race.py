@@ -3,8 +3,11 @@
 # game's `Bip01 Pelvis` as `Bip001 Pelvis`, the names the fitter reads), and the fitter fits it to the game's male or female skeleton and
 # writes <stem>.mesh, <stem>_d.dds, <stem>_n.dds (with a normal map) and <stem>_parts.png into the folder given. The add-on's download carries
 # the fitter built for its platform (fitter/); run from a clone of this repo, Blendshi builds it from source with the .NET SDK instead. The
-# fitter's own options (docs/races.md "Options") pass through as they are.
+# fitter's own options (docs/races.md "Options") pass through as they are. Line up on the man stands a body of one's own on the man first,
+# scaled to his height, in the rig's pose nearest its arms, ready to bind.
 import bpy, os, re, shutil, subprocess, tempfile
+import numpy
+from mathutils import Matrix, Vector
 from . import bind, glb
 
 GAME, BIPED = 'Bip01', 'Bip001'
@@ -181,6 +184,102 @@ def fit(ob, arm, found, kenshi, folder, stem, args, run=subprocess.run):
     return done.returncode, output, report(cmd, done.returncode, output, folder, stem, args)
 
 
+#region Lining a body up on the man
+
+POSES = ('T-pose', 'A-pose')
+"""The rig's poses a body is lined up in: the one whose spread across, against the height, is nearest the body's."""
+CHEST = (0.55, 0.75)
+"""The share of the height whose points centre a body over the man, seen from above: its chest, which a tail, wings or a snout held out front
+or back don't move."""
+
+
+def points(ob, context):
+    """The object's vertices where they show, in world space, with its Mask modifiers off, as an array."""
+    was = [(m, m.show_viewport) for m in ob.modifiers if m.type == 'MASK']
+    for m, _ in was: m.show_viewport = False
+    try:
+        context.view_layer.update()
+        ev = ob.evaluated_get(context.evaluated_depsgraph_get()); me = ev.to_mesh()
+        co = numpy.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', co)
+        W = numpy.array(ev.matrix_world); ev.to_mesh_clear()
+    finally:
+        for m, on in was: m.show_viewport = on
+    return co.reshape(-1, 3) @ W[:3, :3].T + W[:3, 3]
+
+
+def stance(P):
+    """(height, spread across, foot point): the foot point is the middle of the chest seen from above, at the soles' height."""
+    lo, hi = P.min(0), P.max(0); h = hi[2] - lo[2]
+    band = P[(P[:, 2] >= lo[2] + CHEST[0] * h) & (P[:, 2] <= lo[2] + CHEST[1] * h)]
+    mid = (band.min(0) + band.max(0)) / 2 if len(band) else (lo + hi) / 2
+    return h, hi[0] - lo[0], numpy.array((mid[0], mid[1], lo[2]))
+
+
+def posed_man(arm, body, pose, context):
+    """The man's stance in a pose of the rig: his Skeleton given the pose's action, at its first frame."""
+    act = bpy.data.actions[pose]; arm.animation_data_create(); arm.animation_data.action = act
+    context.scene.frame_set(int(act.frame_range[0]))
+    return stance(points(body, context))
+
+
+def line_up_problem(ob, arm):
+    """Why the object can't be lined up on the man, or None."""
+    if ob is None or ob.type != 'MESH': return 'Select your body: a mesh'
+    if ob.name in bind.BODIES or ob.get('kenshi look'): return 'That is the game\'s: select a body of your own'
+    if bind.bound(ob, arm): return f'{ob.name} is bound already: line it up before binding'
+    if bind.woman_shows(): return 'Show the man first: bodies are lined up and bound on him'
+    return None
+
+
+def moved_object(ob):
+    """What moves to line the body up: its topmost parent (its own rig, taking the body with it), or the body itself when that is the
+    game's rig."""
+    top = ob
+    while top.parent: top = top.parent
+    return ob if top.name in (bind.SKELETON, bind.WOMAN_SKELETON) + bind.BODIES else top
+
+
+def line_up(ob, arm, context, pose='AUTO', scale=True):
+    """Stands the body on the man: scaled to his height (with `scale`), its soles on his and its chest over his, the man put in `pose` or,
+    with AUTO, in the rig's pose nearest the body's arms. Returns (pose, scale, distance moved in metres)."""
+    problem = line_up_problem(ob, arm)
+    if problem: raise ValueError(problem)
+    body = bpy.data.objects.get('Body')
+    poses = [p for p in (POSES if pose == 'AUTO' else (pose,)) if p in bpy.data.actions]
+    if not body or not poses: raise ValueError('The rig has no Body or no T-pose and A-pose: build the rig again')
+    if context.object and context.object.mode != 'OBJECT': bpy.ops.object.mode_set(mode='OBJECT')
+    h, spread, foot = stance(points(ob, context))
+    if h <= 0: raise ValueError(f'{ob.name} is flat: it has no height to line up')
+    men = {p: posed_man(arm, body, p, context) for p in poses}
+    pick = min(men, key=lambda p: abs(spread / h - men[p][1] / men[p][0]))
+    man_h, _, man_foot = posed_man(arm, body, pick, context)
+    s = man_h / h if scale else 1.0
+    top = moved_object(ob)
+    top.matrix_world = Matrix.Translation(Vector(man_foot)) @ Matrix.Scale(s, 4) @ Matrix.Translation(-Vector(foot)) @ top.matrix_world
+    context.view_layer.update()
+    return pick, s, float(numpy.linalg.norm(man_foot - foot))
+
+
+class BLENDSHI_OT_line_up(bpy.types.Operator):
+    bl_idname = 'blendshi.line_up'; bl_label = 'Line up on the man'; bl_options = {'REGISTER', 'UNDO'}
+    bl_description = ('Stands the selected body on the man to bind it: scaled to his height, its soles on his and its chest over his, and the '
+                      'man put in the T-pose or the A-pose, whichever is nearer the body\'s arms. Its own rig, if it has one, moves with it')
+    pose: bpy.props.EnumProperty(name='Pose', default='AUTO', items=[('AUTO', 'Nearest', 'The T-pose or the A-pose, whichever is nearer the '
+        'body\'s arms'), ('T-pose', 'T-pose', 'Arms straight out'), ('A-pose', 'A-pose', 'Arms halfway down')])
+    scale: bpy.props.BoolProperty(name='Scale to his height', default=True, description='Scale the body to the man\'s height; off, it keeps its size')
+
+    @classmethod
+    def poll(cls, context): return bind.skeleton() is not None and not bind.woman_shows()
+
+    def execute(self, context):
+        try: pose, s, moved = line_up(context.active_object, bind.skeleton(), context, self.pose, self.scale)
+        except ValueError as e: self.report({'ERROR'}, str(e)); return {'CANCELLED'}
+        self.report({'INFO'}, f'Lined up on the man in the {pose}: scaled by {s:.3g}, moved {moved:.2f} m. Bind it next (Worn: automatic)')
+        return {'FINISHED'}
+
+#endregion
+
+
 class BLENDSHI_OT_fit_race(bpy.types.Operator):
     bl_idname = 'blendshi.fit_race'; bl_label = 'Fit as a race'
     bl_description = ('Fits the selected body, bound to the skeleton, to the game\'s male or female skeleton and writes <stem>.mesh, its '
@@ -252,4 +351,4 @@ class BLENDSHI_OT_fit_race(bpy.types.Operator):
         return {'FINISHED'}
 
 
-CLASSES = (BLENDSHI_OT_fit_race,)
+CLASSES = (BLENDSHI_OT_line_up, BLENDSHI_OT_fit_race)
