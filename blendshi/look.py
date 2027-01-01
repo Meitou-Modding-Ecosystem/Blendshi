@@ -1,11 +1,12 @@
 # Import from Kenshi: a character's worn items put on the rig as the game draws them, read from a look file (look.json). The mod template's
 # tools\Export-Look.ps1 writes it: it loads the game and the chosen mods through Meitou, dresses a race and sex, and asks Meitou where each part
 # goes, so items a code mod makes while the game loads are there too. Worn items that share the body's skeleton bend with its bones; a weapon
-# or another attached item sits on its bone at Meitou's offset. Each item keeps the game's textures. Imported items are only to look at and
-# animate around: they can't be selected, and nothing exports them.
+# or another attached item sits on its bone at Meitou's offset. Each item keeps the game's textures. A man's look goes on the man, a woman's on
+# the woman (woman.py), and the body it is for is shown. Imported items are only to look at and animate around: they can't be selected, and
+# nothing exports them.
 import bpy, json, os, re
 from mathutils import Matrix, Quaternion, Vector
-from . import bind, clips
+from . import bind, clips, game, woman
 
 FORMAT, VERSION = 'blendshi-look', 1
 COLLECTION = 'Kenshi look'
@@ -15,6 +16,8 @@ LOOK_KIND, LOOK_SLOT = 'kenshi look kind', 'kenshi look slot'
 """Custom properties on each imported object: its part's kind (body, skinned, attached) and slot (Check the armour tells them apart)."""
 PARTS_MASK = 'kenshi look parts'
 """The Body's vertex group and Mask modifier for what the look's part map hides."""
+OWN_BODY = 'kenshi hidden by the look'
+"""On a body the look hid for the race's own (The race's own body): shown again when a look without it comes in or replaces it."""
 KINDS = ('body', 'skinned', 'attached')
 HAIR_SLOTS = ('hair', 'beard')
 RIG_SKELETON = 'kenshi skeleton'
@@ -253,18 +256,43 @@ def collection(replace):
     return col
 
 
-def rig_skeleton(arm): return arm.get(RIG_SKELETON, 'male_skeleton.skeleton')
+def rig_skeleton(arm):
+    default = game.FEMALE_SKELETON[-1] if arm.name == bind.WOMAN_SKELETON else game.MALE_SKELETON[-1]
+    return arm.get(RIG_SKELETON, default)
 
 
-def check_race(look, arm, kenshi):
-    """The race's skeleton file on this machine, refused unless the rig was built on the same skeleton."""
+def body_of(arm): return bpy.data.objects.get(bind.WOMAN_BODY if arm.name == bind.WOMAN_SKELETON else 'Body')
+
+
+def check_race(look, kenshi):
+    """(skeleton, the race's skeleton file on this machine): the man's for a look on his skeleton, the woman's for one on hers (added to a
+    rig built before she was), refused on any other skeleton."""
     race = look['race']
     path = local(race.get('skeleton', ''), kenshi)
     if not path: raise ValueError(f'The look\'s skeleton {race.get("skeleton")} is not on this machine: set the Kenshi folder in Blendshi\'s preferences')
-    if os.path.basename(path).lower() != rig_skeleton(arm).lower():
-        raise ValueError(f'The look is a {race.get("sex", "")} {race.get("name", "")} on {os.path.basename(path)}, but the rig is built on '
-                         f'{rig_skeleton(arm)}: dress a character of the rig\'s skeleton')
-    return path
+    name, man = os.path.basename(path).lower(), bind.skeleton()
+    her = bpy.data.objects.get(bind.WOMAN_SKELETON)
+    if name == rig_skeleton(man).lower(): return man, path
+    if her and name == rig_skeleton(her).lower(): return her, path
+    if not her and name == game.FEMALE_SKELETON[-1] and kenshi:
+        her = woman.add(kenshi, man)
+        if her: return her, path
+    raise ValueError(f'The look is a {race.get("sex", "")} {race.get("name", "")} on {os.path.basename(path)}, but the rig has the man on '
+                     f'{rig_skeleton(man)} and the woman on {rig_skeleton(her) if her else game.FEMALE_SKELETON[-1]}: dress a character '
+                     'of either')
+
+
+def show_body(arm, kenshi):
+    """Shows the body the look is for (the Switch button's way), when the other shows."""
+    if (arm.name == bind.WOMAN_SKELETON) != bind.woman_shows(): woman.show('female' if arm.name == bind.WOMAN_SKELETON else 'male', kenshi)
+
+
+def reset_bodies(keep):
+    """After the last look is removed: each body but `keep` shown again if the look had hidden it, and its part-map mask cleared."""
+    for body in filter(None, map(bpy.data.objects.get, bind.BODIES)):
+        if body == keep: continue
+        if body.get(OWN_BODY): body.hide_set(False); del body[OWN_BODY]
+        if PARTS_MASK in body.vertex_groups: body.vertex_groups[PARTS_MASK].remove(list(range(len(body.data.vertices)))); body.data.update()
 
 
 def wanted(part, hair, own_body):
@@ -295,14 +323,15 @@ def add_part(part, mesh, skeleton, arm, bind_pose, col):
 
 
 def import_look(path, kenshi, hair=True, own_body=False, replace=True):
-    """Puts the look file's parts on the rig. Returns (objects, lines): what was added, and a line about each part."""
-    arm = bind.skeleton()
-    if not arm: raise ValueError('Build the rig first')
+    """Puts the look file's parts on the skeleton of its character (the man's or the woman's) and shows that body. Returns (objects,
+    lines): what was added, and a line about each part."""
+    if not bind.skeleton(): raise ValueError('Build the rig first')
     look = read(path)
-    skeleton = check_race(look, arm, kenshi)
+    if bpy.context.object and bpy.context.object.mode != 'OBJECT': bpy.ops.object.mode_set(mode='OBJECT')
+    arm, skeleton = check_race(look, kenshi)
     bind_pose = clips.read(skeleton, specs=())['bind']
     col = collection(replace)
-    if bpy.context.object and bpy.context.object.mode != 'OBJECT': bpy.ops.object.mode_set(mode='OBJECT')
+    show_body(arm, kenshi)
     was = arm.data.pose_position; arm.data.pose_position = 'REST'; bpy.context.view_layer.update()
     added, lines = [], []
     try:
@@ -314,11 +343,13 @@ def import_look(path, kenshi, hair=True, own_body=False, replace=True):
             if ob: added.append(ob)
     finally:
         arm.data.pose_position = was
-    body = bpy.data.objects.get('Body')
-    if body and own_body: body.hide_set(True)
+    body = body_of(arm)
+    if replace: reset_bodies(body)
+    if body and own_body: body.hide_set(True); body[OWN_BODY] = True
     elif body:
+        if body.get(OWN_BODY): body.hide_set(False); del body[OWN_BODY]
         n = hide_parts(body, local(look.get('partMap') or '', kenshi), look.get('hiddenParts') or 0)
-        if n: lines.append(f'Body: {n} vertices hidden by the part map (hide parts {look["hiddenParts"]:#x})')
+        if n: lines.append(f'{body.name}: {n} vertices hidden by the part map (hide parts {look["hiddenParts"]:#x})')
         bind.refresh_hidden()
     bpy.context.scene[LOOK] = os.path.abspath(path)
     return added, lines
@@ -329,12 +360,13 @@ def import_look(path, kenshi, hair=True, own_body=False, replace=True):
 class BLENDSHI_OT_import_look(bpy.types.Operator):
     bl_idname = 'blendshi.import_look'; bl_label = 'Import from Kenshi'; bl_options = {'REGISTER', 'UNDO'}
     bl_description = ('Puts a character\'s worn items on the rig as the game draws them, from a look file: armour bends with the bones, a weapon '
-                      'sits on its bone. Make the file with the mod template\'s tools\\Export-Look.ps1. The items can\'t be selected or exported')
+                      'sits on its bone. A man\'s look goes on the man, a woman\'s on the woman, and that body shows. Make the file with the mod '
+                      'template\'s tools\\Export-Look.ps1. The items can\'t be selected or exported')
     filepath: bpy.props.StringProperty(subtype='FILE_PATH')
     filter_glob: bpy.props.StringProperty(default='*.json', options={'HIDDEN'})
     hair: bpy.props.BoolProperty(name='Hair and beard', default=True, description='The race\'s hair and beard as the look has them')
     own_body: bpy.props.BoolProperty(name='The race\'s own body', default=False,
-        description='The race\'s body and head in place of the rig\'s man (hidden). The look\'s hidden body parts then show on neither')
+        description='The race\'s body and head in place of the rig\'s man or woman (hidden). The look\'s hidden body parts then show on neither')
     replace: bpy.props.BoolProperty(name='Replace the last look', default=True, description='Remove what was imported before')
 
     def invoke(self, context, event):
