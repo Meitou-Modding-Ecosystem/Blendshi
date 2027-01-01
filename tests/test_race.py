@@ -1,7 +1,8 @@
 # Fit as a race on a made-up install (fake_kenshi.py), no game or .NET needed: a body bound to the skeleton goes out as a .glb in the game's
 # bind pose with its joints named as a Biped's, the race fitter is run with the options in their order, the download's built fitter first,
 # else `dotnet run` on its project in a clone, and its answer and the race's records land in a text; wrong bodies, fitters and options are
-# refused. The fitter here is a stand-in that notes how it was called and writes the files the real one does.
+# refused. The fitter here is a stand-in that notes how it was called and writes the files the real one does. Line up on the man stands a
+# loose body on him, scaled to his height, in the pose nearest its arms, its own rig moving with it.
 #   blender -b --factory-startup --python-exit-code 1 --python tests/test_race.py
 # With BLENDSHI_FITTER set to a built fitter (dotnet publish fitter/RaceImport) and KENSHI_PATH to a Kenshi install, it also fits the game's
 # own man through the real fitter and checks he comes back where he was, on the same bones.
@@ -11,6 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import fake_kenshi
 import blendshi
 from blendshi import bind, game, glb, race, rig
+from mathutils import Matrix
 
 FAIL = []
 REAL_FITTER, REAL_KENSHI = os.environ.get('BLENDSHI_FITTER'), os.environ.get('KENSHI_PATH')
@@ -240,6 +242,61 @@ check('Male: null, Female: new RaceBody("MyMod", "mymod_crabqueen", NormalMap: f
       'a female body\'s records make a woman')
 try: bpy.ops.blendshi.fit_race(directory=out, stem='broken'); check(False, 'the button stops on a failed import')
 except RuntimeError as e: check('The race fitter failed' in str(e) and 'no skinned mesh' in str(e), f'the button stops on a failed import: {e}')
+
+# Line up on the man: a loose body of another size, placed anywhere, stands on him, at his height, its soles on his and its chest over his,
+# and the man takes the pose nearest its arms.
+import numpy
+man_body = bpy.data.objects['Body']
+
+
+def loose_copy(name, pose):
+    """The man's body as it shows in a pose, as a loose mesh of its own (no rig, no masks)."""
+    arm.animation_data.action = bpy.data.actions[pose]; bpy.context.scene.frame_set(1)
+    P = race.points(man_body, bpy.context)
+    me = bpy.data.meshes.new(name); me.from_pydata([tuple(p) for p in P], [], [tuple(f.vertices) for f in man_body.data.polygons])
+    o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
+    return o
+
+
+def stands_on_man(o, pose):
+    h, _, foot = race.stance(race.points(o, bpy.context))
+    arm.animation_data.action = bpy.data.actions[pose]; bpy.context.scene.frame_set(1)
+    mh, _, mfoot = race.stance(race.points(man_body, bpy.context))
+    return abs(h - mh), float(numpy.linalg.norm(foot - mfoot))
+
+
+arm.animation_data.action = bpy.data.actions['walk']
+tposed = loose_copy('T body', 'T-pose'); tposed.scale = (0.6, 0.6, 0.6); tposed.location = (3, -2, 0.7)
+got, s, moved = race.line_up(tposed, arm, bpy.context)
+dh, df = stands_on_man(tposed, 'T-pose')
+check(got == 'T-pose' and arm.animation_data.action.name == 'T-pose', f'a T-posed body puts the man in the T-pose ({got})')
+check(abs(s - 1 / 0.6) < 1e-3 and dh < 1e-4 and df < 1e-4, f'it is scaled to his height and stands on him (scale {s:.4f}, {dh:.1e} m, {df:.1e} m)')
+aposed = loose_copy('A body', 'A-pose'); aposed.scale = (1.3, 1.3, 1.3); aposed.location = (-1, 4, -0.2)
+got, s, _ = race.line_up(aposed, arm, bpy.context)
+dh, df = stands_on_man(aposed, 'A-pose')
+check(got == 'A-pose' and dh < 1e-4 and df < 1e-4, f'an A-posed body puts him in the A-pose and stands on him ({got}, {dh:.1e} m, {df:.1e} m)')
+kept = loose_copy('kept', 'T-pose'); kept.scale = (2, 2, 2)
+got, s, _ = race.line_up(kept, arm, bpy.context, pose='A-pose', scale=False)
+check(got == 'A-pose' and s == 1 and tuple(kept.scale) == (2, 2, 2), 'a pose can be picked, and its size kept')
+
+# A body with a rig of its own (an imported .glb's armature, scaled as Meshy's is): the rig moves, the body with it
+own_rig = bpy.data.objects.new('Armature', bpy.data.armatures.new('Armature')); bpy.context.collection.objects.link(own_rig)
+rigged = loose_copy('rigged', 'T-pose'); rigged.parent = own_rig
+own_rig.scale = (0.01, 0.01, 0.01); own_rig.location = (5, 5, 0); rigged.scale = (60, 60, 60)
+basis = rigged.matrix_basis.copy()
+got, s, _ = race.line_up(rigged, arm, bpy.context)
+dh, df = stands_on_man(rigged, 'T-pose')
+check(dh < 1e-4 and df < 1e-4 and rigged.matrix_basis == basis and rigged.parent == own_rig, f'its own rig moves it onto him ({dh:.1e} m, {df:.1e} m)')
+parented = loose_copy('on the skeleton', 'T-pose'); parented.parent = arm; parented.location = (0.5, 0, 0)
+race.line_up(parented, arm, bpy.context)
+check(arm.matrix_world == Matrix() and stands_on_man(parented, 'T-pose')[1] < 1e-4, 'a body parented to the man moves, not the man')
+
+check('bound already' in race.line_up_problem(ob, arm), 'a body bound already is refused')
+check('game\'s' in race.line_up_problem(man_body, arm) and 'Select your body' in race.line_up_problem(None, arm), 'the game\'s man and nothing are refused')
+for o in bpy.context.view_layer.objects: o.select_set(False)
+button = loose_copy('button', 'T-pose'); button.location = (2, 0, 1); button.select_set(True); bpy.context.view_layer.objects.active = button
+check(bpy.ops.blendshi.line_up() == {'FINISHED'} and stands_on_man(button, 'T-pose')[1] < 1e-4, 'the button lines up the active body')
+check(bpy.ops.blendshi.line_up.poll(), 'the button is there while the man shows')
 
 real = REAL_FITTER
 if real:

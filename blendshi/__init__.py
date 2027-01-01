@@ -176,6 +176,7 @@ class BLENDSHI_PT_rig(bpy.types.Panel):
         c.operator('blendshi.import_clips', text='Import clips from a .skeleton')
         c.operator('blendshi.export_clip', text='Export clip to Kenshi')
         c.separator()
+        c.operator('blendshi.line_up', text='Line up on the man')
         c.operator('blendshi.fit_race', text='Fit as a race')
 
 
