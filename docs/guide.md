@@ -12,6 +12,9 @@ Every button and setting in the Kenshi tab has a tooltip: hover over it.
    - **Body**: the man, skinned to it, with the game's skin.
    - **Actions**: `A-pose` (showing; the upper arms 45° down from straight out and 10° forward), `T-pose` and the game's jog, run, walk,
      crouch walk, sitting chair and idle_stand_normal.
+   - **Skeleton female** and **Body female**: the woman on her own skeleton, hidden, with the same poses and clips as `<name> female`
+     ([The man and the woman](#the-man-and-the-woman)).
+   - The clips of the **Extra clip files** set in Blendshi's preferences ([Import clips](#import-clips-from-a-skeleton)).
 
    It also turns the timeline at the bottom into the Dope Sheet's Action Editor and sets the frames to 1 to 30: pick a pose or clip in the
    Action Editor's action menu and press Space to play it.
@@ -51,6 +54,36 @@ Every button and setting in the Kenshi tab has a tooltip: hover over it.
 
    **Export pieces (.json and .glb)** writes the in-between files instead: each piece's triangles and weights in the game's bind pose and
    units, and its material.
+
+## The man and the woman
+
+**Show the woman** (Kenshi tab, Rig and export) hides the man, his pieces and the items imported on him, and shows the game's woman on her
+own skeleton (`Skeleton female`, made active). She plays her version of the man's action (`walk` becomes `walk female`; a clip she lacks, the
+A-pose). Each bound piece shows on her as Export to Kenshi writes its woman's mesh: moved with its bones from his bind pose to hers, and the
+torso out of her skin. **Show the man** brings back just what was shown.
+
+The pieces on her are copies to look at (collection `Kenshi woman`), made again at each switch and dropped when the man shows: bind, edit
+and export on the man. While she shows, the Bind panel waits and the tab offers only Check the armour (which then measures against her),
+Import clips and Export clip to Kenshi (which then writes her skeleton's action; pick the `human_female` race). Her body hides the same
+regions and part-map parts as his. A file built before Blendshi had the woman gets her at the first click.
+
+## Import clips from a .skeleton
+
+Adds the clips of any Kenshi animation file to the rig as actions: the game's own, a mod's (Kenshi Animations' `kenshiraces_anims_male.skeleton`,
+RTW Extensions' `rtwx_animation*_m.skeleton` and `_f`) or one you made. Click **Import clips from a .skeleton** and pick the file:
+
+| Option | What it does |
+| --- | --- |
+| *Clips* | Only the clips whose names contain one of these words, split by commas (`wave, bow`). Empty: every clip in the file. |
+| *Body* | Whose clips they are. *From the file*: the woman's if the file has her bones (`L Boob`, `R Boob`), or, with no bones, if its name ends in `_f` or `_female`; else the man's. |
+
+The man's clips keep their names; the woman's go on her skeleton as `<clip> female`. A file that carries its bones is read as it is. A file
+of clips alone names bones by handle, and the woman's handles differ from the man's, so it is read with the game skeleton of its body: pick
+the right body, or a woman's clip plays on the wrong bones. Nothing is copied but into the open .blend.
+
+**Extra clip files** in Blendshi's preferences (paths split by `;`) come with each rig built; a file that can't be read is skipped and named
+in the Info bar. `scripts/build_scene.py` takes the same list as `--clips`. Every clip adds about 0.3 MB to the .blend (Kenshi Animations'
+234: about 75 MB), so name only the clips you use with *Clips* when you import by hand.
 
 ## Import from Kenshi
 

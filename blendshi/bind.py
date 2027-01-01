@@ -34,7 +34,24 @@ RIGID = 'kenshi rigid: '
 HOLD_BONE = 'Bip01 Spine2'
 
 
+WOMAN_SKELETON, WOMAN_BODY = 'Skeleton female', 'Body female'
+"""The woman's rig beside the man's (woman.py): shown instead of his by the Switch button, for looking only. Binding and export stay on the man."""
+BODIES = ('Body', WOMAN_BODY)
+
+
 def skeleton(): return bpy.data.objects.get(SKELETON)
+
+
+def woman_shows():
+    """Whether the rig shows the woman (the Switch button): her Skeleton in the scene and shown, the man's hidden."""
+    w = bpy.data.objects.get(WOMAN_SKELETON)
+    return bool(w and not w.hide_viewport)
+
+
+def shown_rig():
+    """(skeleton, body) shown: the woman's when the Switch button shows her, else the man's."""
+    if woman_shows(): return bpy.data.objects.get(WOMAN_SKELETON), bpy.data.objects.get(WOMAN_BODY)
+    return skeleton(), bpy.data.objects.get('Body')
 
 
 def pieces(context):
@@ -1036,25 +1053,25 @@ def shown_pieces():
     """What the Body hides: every mesh but the Body with a `hide body` list, shown in the viewport, and the Body's own list (its region
     buttons with no piece active: for looking only, never exported)."""
     body = bpy.data.objects.get('Body')
-    return [o for o in bpy.data.objects if o.type == 'MESH' and o.name != 'Body' and o.get(HIDE_BODY) and o.visible_get()] + \
+    return [o for o in bpy.data.objects if o.type == 'MESH' and o.name not in BODIES and o.get(HIDE_BODY) and o.visible_get()] + \
         ([body] if body and body.get(HIDE_BODY) else [])
 
 
 def refresh_hidden():
-    """Masks the Body's regions that the shown pieces hide (the union, as the game adds up every worn item's)."""
-    body = bpy.data.objects.get('Body')
-    if not body or REGION_OF not in body.data.attributes or HIDDEN_REGIONS not in body.vertex_groups: return
+    """Masks the bodies' regions (the man's and the woman's) that the shown pieces hide (the union, as the game adds up every worn item's)."""
     hidden = {BODY_REGIONS.index(r) for o in shown_pieces() for r in parse_hide_body(o[HIDE_BODY])[0]}
-    of = body.data.attributes[REGION_OF].data; g = body.vertex_groups[HIDDEN_REGIONS]
-    g.remove(list(range(len(body.data.vertices))))
-    idx = [i for i, a in enumerate(of) if a.value in hidden]
-    if idx: g.add(idx, 1.0, 'REPLACE')
-    body.data.update()
+    for body in filter(None, map(bpy.data.objects.get, BODIES)):
+        if REGION_OF not in body.data.attributes or HIDDEN_REGIONS not in body.vertex_groups: continue
+        of = body.data.attributes[REGION_OF].data; g = body.vertex_groups[HIDDEN_REGIONS]
+        g.remove(list(range(len(body.data.vertices))))
+        idx = [i for i, a in enumerate(of) if a.value in hidden]
+        if idx: g.add(idx, 1.0, 'REPLACE')
+        body.data.update()
 
 
-def region_masks(body):
+def region_masks(body, arm=None):
     """Each vertex's region as the attribute `kenshi region`, and the vertex group and Mask modifier that hide the shown pieces' regions."""
-    arm = skeleton()
+    arm = arm or skeleton()
     if REGION_OF in body.data.attributes: body.data.attributes.remove(body.data.attributes[REGION_OF])
     att = body.data.attributes.new(REGION_OF, 'INT', 'POINT')
     att.data.foreach_set('value', body_regions(body, arm))
@@ -1064,7 +1081,7 @@ def region_masks(body):
     refresh_hidden()
 
 
-def part_masks(body):
+def part_masks(body, arm=None):
     """The part-map regions as vertex groups and Mask modifiers on the body, by each vertex's heaviest bone as the game hides them; a mask
     already there keeps whether it is on."""
     on = {n: body.modifiers[n].show_viewport for n in REGIONS if n in body.modifiers}
@@ -1073,7 +1090,7 @@ def part_masks(body):
         if n in body.vertex_groups: body.vertex_groups.remove(body.vertex_groups[n])
     names = {g.index: g.name for g in body.vertex_groups}
     up, hips = (body.vertex_groups.new(name=n) for n in REGIONS)
-    bones = skeleton().data.bones
+    bones = (arm or skeleton()).data.bones
 
     def along(v, bone, end):
         """How far along the limb from the bone to the next one the vertex is, both in the bind pose."""
@@ -1095,10 +1112,11 @@ def part_masks(body):
         m.show_viewport = m.show_render = on.get(g.name, default)
 
 
-def hidden_regions(body):
-    """The Body's masks as the game hides it: the part map's (switched by hand) and the regions the shown pieces' `hide body` names."""
-    part_masks(body)
-    region_masks(body)
+def hidden_regions(body, arm=None):
+    """The body's masks as the game hides it: the part map's (switched by hand) and the regions the shown pieces' `hide body` names. `arm`:
+    the body's skeleton (the man's by default)."""
+    part_masks(body, arm)
+    region_masks(body, arm)
 
 
 class KENSHI_OT_hide(bpy.types.Operator):
@@ -1112,7 +1130,10 @@ class KENSHI_OT_hide(bpy.types.Operator):
         body = bpy.data.objects.get('Body')
         if not body: self.report({'ERROR'}, 'No object named Body'); return {'CANCELLED'}
         if not skeleton(): self.report({'ERROR'}, f'No object named {SKELETON}'); return {'CANCELLED'}
-        hidden_regions(body); return {'FINISHED'}
+        hidden_regions(body)
+        woman = bpy.data.objects.get(WOMAN_BODY)
+        if woman and bpy.data.objects.get(WOMAN_SKELETON): hidden_regions(woman, bpy.data.objects[WOMAN_SKELETON])
+        return {'FINISHED'}
 
 
 def get_regions(self):
@@ -1433,6 +1454,7 @@ class KENSHI_PT_panel(bpy.types.Panel):
 
     def draw(self, context):
         c = self.layout.column()
+        if woman_shows(): c.label(text='Showing the woman: switch to the man to bind', icon='INFO'); return
         if context.mode == 'EDIT_MESH': return self.draw_marks(c, context)
         c.label(text='Select armour meshes, then:')
         c.operator('kenshi.bind', text='Worn: weights from body').how = 'body'

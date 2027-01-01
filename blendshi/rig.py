@@ -1,5 +1,6 @@
 # Builds the rig in the open file: the game's man (Body), skinned to his 30-bone skeleton (Skeleton), whose rest is the game's bind pose
-# (arms hanging), with the game's skin, the T-pose and A-pose as one-frame actions and the game's clips as actions to play. All of it is read
+# (arms hanging), with the game's skin, the T-pose and A-pose as one-frame actions and the game's clips as actions to play; and the game's
+# woman beside him, hidden, for the Switch button (woman.py). All of it is read
 # from the Kenshi install; nothing of the game's ships with Blendshi. Or the body may be a .glb with the same skeleton (the Meshy kit's man).
 import bpy, math, os, tempfile
 from mathutils import Matrix, Quaternion, Vector
@@ -61,13 +62,17 @@ def matrix(t):
     return Matrix.Translation(blender(t[:3])) @ (C @ q @ C.transposed()).to_4x4()
 
 
-def add_clip(arm, name, clip, bind_pose):
-    """A clip as an action: each frame's bone poses set so the bones stand where the game puts them."""
+def add_clip(arm, name, clip, bind_pose, suffix=''):
+    """A clip as an action named after it (and `suffix`): each frame's bone poses set so the bones stand where the game puts them. A bone
+    the clip doesn't move stays in the rest pose."""
     rest = {b.name: arm.matrix_world.inverted() @ b.matrix_local for b in arm.data.bones}
     fix = {n: matrix(bind_pose[n]).inverted() @ rest[n] for n in rest if n in bind_pose}
-    act = bpy.data.actions.new(name.split('+')[0].replace(' lower', '')); act.use_fake_user = True
+    act = bpy.data.actions.new(name.split('+')[0].replace(' lower', '') + suffix); act.use_fake_user = True
     arm.animation_data_create(); arm.animation_data.action = act
     for pb in arm.pose.bones: pb.rotation_mode = 'QUATERNION'
+    for pb in arm.pose.bones:
+        if not any(pb.name in frame for frame in clip['frames']) or pb.name not in fix:
+            pb.matrix_basis = Matrix(); pb.keyframe_insert('location', frame=1); pb.keyframe_insert('rotation_quaternion', frame=1)
     for f, frame in enumerate(clip['frames']):
         target = {n: matrix(frame[n]) @ fix[n] for n in fix if n in frame}
         for pb in arm.pose.bones:
@@ -79,9 +84,10 @@ def add_clip(arm, name, clip, bind_pose):
     return act, len(clip['frames'])
 
 
-def add_pose(arm, name, down=0, forward=0):
+def add_pose(arm, name, down=0, forward=0, follow_arms=False):
     """Both upper arms raised from the rest's hanging arms to the sides, down from straight out and forward by the angles, as a one-frame
-    action: the T-pose and the A-pose."""
+    action: the T-pose and the A-pose. The man's rest arms are taken as hanging straight down; `follow_arms` takes each arm's own line in the
+    rest (upper arm to forearm), as the woman's hang."""
     act = bpy.data.actions.new(name); act.use_fake_user = True
     arm.animation_data_create(); arm.animation_data.action = act
     for pb in arm.pose.bones: pb.rotation_mode = 'QUATERNION'; pb.matrix_basis = Matrix()
@@ -89,7 +95,8 @@ def add_pose(arm, name, down=0, forward=0):
     for side, sign in (('R', -1), ('L', 1)):
         pb = arm.pose.bones[f'Bip01 {side} UpperArm']; b = pb.bone; head = b.head_local.copy()
         way = Vector((sign * math.cos(dn) * math.cos(fw), -math.cos(dn) * math.sin(fw), -math.sin(dn)))   # the man faces -Y
-        q = Vector((0, 0, -1)).rotation_difference(way)
+        hangs = (arm.pose.bones[f'Bip01 {side} Forearm'].bone.head_local - head).normalized() if follow_arms else Vector((0, 0, -1))
+        q = hangs.rotation_difference(way)
         pb.matrix = Matrix.Translation(head) @ q.to_matrix().to_4x4() @ Matrix.Translation(-head) @ b.matrix_local
         bpy.context.view_layer.update()
     for pb in arm.pose.bones:
@@ -121,6 +128,8 @@ def build(kenshi, body_glb=None):
     apose = add_pose(arm, 'A-pose', APOSE_DOWN, APOSE_FORWARD); add_pose(arm, 'T-pose')
     for name, clip in data['clips'].items(): add_clip(arm, name, clip, data['bind'])
     arm.animation_data.action = apose
+    from . import woman
+    woman.add(kenshi, arm)
     set_up_scene(arm)
     return arm
 

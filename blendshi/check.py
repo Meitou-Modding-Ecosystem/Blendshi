@@ -26,7 +26,7 @@ def held(ob, arm): return ob.parent == arm and ob.parent_type == 'BONE' and any(
 
 def gather(arm):
     """The shown armour (meshes skinned to the rig: bound pieces and the look's worn items), the shown weapons in hand, and the skin."""
-    body = bpy.data.objects.get('Body')
+    body = bind.shown_rig()[1]
     armour, weapons, own = [], [], []
     for o in bpy.data.objects:
         if o.type != 'MESH' or o == body or not o.visible_get(): continue
@@ -163,7 +163,7 @@ class Findings(dict):
 
 def check(context, limit=None, step=1):
     """Plays the Skeleton's action frame by frame and measures every shown piece and weapon. Returns (findings, action, frame range)."""
-    arm = bind.skeleton()
+    arm = bind.shown_rig()[0]
     if not arm: raise ValueError('Build the rig first')
     act = arm.animation_data.action if arm.animation_data else None
     if not act: raise ValueError('Give the Skeleton an action to check (the Action Editor)')

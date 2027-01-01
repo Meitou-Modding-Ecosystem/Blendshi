@@ -68,13 +68,13 @@ def name_animation(glb, name):
 
 
 def save_glb(arm, action, path, name):
-    """The Skeleton and the man skinned to it (Body: Motion Lab's mod builder reads the skin) with `action` as a .glb whose clip starts at 0 s
+    """The skeleton and the body skinned to it (Motion Lab's mod builder reads the skin) with `action` as a .glb whose clip starts at 0 s
     and is called `name`. The rig's state is put back. The scene's timeline is sampled over the action's frames: Blender 4.2 and 4.3 write
     one frame of an active action alone."""
     scene, view = bpy.context.scene, bpy.context.view_layer
     kept = (arm.animation_data.action if arm.animation_data else None, scene.frame_start, scene.frame_end, scene.frame_current,
             [o for o in bpy.context.selected_objects], view.objects.active, arm.data.pose_position)
-    body = bpy.data.objects.get('Body')
+    body = bpy.data.objects.get(bind.WOMAN_BODY if arm.name == bind.WOMAN_SKELETON else 'Body')
     taken = {arm} | ({body} if body and body.parent == arm else set())
     locked = {o: o.hide_select for o in taken}
     try:
@@ -115,8 +115,9 @@ def run(job, python=None):
 
 def export(action, out, name, motionlab, kenshi, races=('human_male',), mode='keyed', weapon='none', grip='none', director='off',
            loop=False, travel='keep', package=None, python=None):
-    """Writes `action` as each race's animation file into `out` (see motionlab_runner.py); returns (result, lines)."""
-    arm = bind.skeleton()
+    """Writes `action`, on the skeleton shown (the man's or the woman's), as each race's animation file into `out` (see motionlab_runner.py);
+    returns (result, lines)."""
+    arm = bind.shown_rig()[0]
     if not arm: raise ValueError('Build the rig first')
     if not motionlab: raise ValueError('Motion Lab not found: install its Blender add-on, or set its folder in Blendshi\'s preferences')
     if not races: raise ValueError('Pick at least one race')
@@ -137,8 +138,10 @@ def _addon_prefs(context):
 
 
 def _actions(self, context):
-    skip = {'T-pose', 'A-pose'}
-    return [(a.name, a.name, f'frames {frames(a)[0]} to {frames(a)[1]}') for a in bpy.data.actions if a.name not in skip] or [('', 'No actions', '')]
+    """The actions of the body shown: the woman's end in ` female` (woman.py); the poses are left out."""
+    her = bind.woman_shows()
+    return [(a.name, a.name, f'frames {frames(a)[0]} to {frames(a)[1]}') for a in bpy.data.actions
+            if not a.name.startswith(('T-pose', 'A-pose')) and a.name.endswith(' female') == her] or [('', 'No actions', '')]
 
 
 class BLENDSHI_OT_export_clip(bpy.types.Operator):
@@ -172,9 +175,10 @@ class BLENDSHI_OT_export_clip(bpy.types.Operator):
     def poll(cls, context): return bind.skeleton() is not None
 
     def invoke(self, context, event):
-        arm = bind.skeleton()
-        if arm.animation_data and arm.animation_data.action and arm.animation_data.action.name not in ('T-pose', 'A-pose'):
+        arm = bind.shown_rig()[0]
+        if arm.animation_data and arm.animation_data.action and not arm.animation_data.action.name.startswith(('T-pose', 'A-pose')):
             self.action = arm.animation_data.action.name
+        if bind.woman_shows() and self.races == {'human_male'}: self.races = {'human_female'}
         context.window_manager.fileselect_add(self); return {'RUNNING_MODAL'}
 
     def draw(self, context):

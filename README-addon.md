@@ -39,6 +39,7 @@ Edit > Preferences > Add-ons > Blendshi. They also say whether Blendshi found Ke
 | Setting | Needed for |
 | --- | --- |
 | *Kenshi folder* | Build the rig, Export to Kenshi and Import from Kenshi read the game's files. Blendshi looks in `KENSHI_PATH`, Steam's libraries and the usual GOG folders on its own. Set this only if it finds nothing. |
+| *Extra clip files* | Other animation files whose clips come with each rig built, split by `;` ([guide](docs/guide.md#import-clips-from-a-skeleton)). |
 | *Motion Lab folder* | Export clip to Kenshi only ([guide](docs/guide.md#export-clip-to-kenshi)). |
 
 Leave a setting empty if you don't use its feature.
