@@ -26,9 +26,17 @@ def _sample(keys, time):
     return _q(keys[-1][1]), Vector(keys[-1][2])
 
 
-def read(skeleton_path, specs=RIG_CLIPS, fps=30.0):
-    """{ bind, clips }: each bone's world transform in the bind pose and at each frame of each clip (a step of 1 / fps seconds)."""
+def names(skeleton_path):
+    """(bone names, clip names) of a .skeleton."""
+    _, bones, _, anims = skeleton_read.read(skeleton_path)
+    return [b[0] for b in bones.values()], [a[0] for a in anims]
+
+
+def read(skeleton_path, specs=RIG_CLIPS, fps=30.0, bones_from=None):
+    """{ bind, clips }: each bone's world transform in the bind pose and at each frame of each clip (a step of 1 / fps seconds). A file of
+    clips alone (no bones: its tracks name bones by handle) takes its bones from `bones_from`, the game skeleton it was made for."""
     _, bones, parents, anims = skeleton_read.read(skeleton_path)
+    if not bones and bones_from: _, bones, parents, _ = skeleton_read.read(bones_from)
     by_name = {a[0]: a for a in anims}
 
     def pose(local):

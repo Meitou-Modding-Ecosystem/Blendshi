@@ -1,6 +1,6 @@
 # A made-up Kenshi install for the tests that need no game: a man of boxes on a skeleton with the game's 30 bone names (made-up places, a few
-# bones turned so the tests see turns carried through), the rig's nine clips, and the files a look names: a worn item, a weapon, hair, their
-# textures and a part map. Nothing in it is the game's.
+# bones turned so the tests see turns carried through), a smaller woman on her own skeleton, the rig's nine clips, and the files a look names:
+# a worn item, a weapon, hair, their textures and a part map. Nothing in it is the game's.
 import math, os, struct, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -20,6 +20,10 @@ BONES = (   # name, parent, world position (game units, y up, the man facing +z,
     ('Bip01 R Clavicle', 'Bip01 Spine2', (-0.3, 15, 0)), ('Bip01 R UpperArm', 'Bip01 R Clavicle', (-1.8, 15, 0)),
     ('Bip01 R Forearm', 'Bip01 R UpperArm', (-1.9, 12, 0)), ('Bip01 R Hand', 'Bip01 R Forearm', (-2, 9.2, 0)), ('Bip01 Prop2', 'Bip01 R Hand', (-2, 8.4, 0.3)))
 NAMES = [b[0] for b in BONES]
+WOMAN_BONES = (('L Boob', 'Bip01 Spine2', (0.6, 13.6, 0.6)), ('R Boob', 'Bip01 Spine2', (-0.6, 13.6, 0.6))) + tuple(
+    (n, parent, (p[0] * 0.9, p[1] * 0.93, p[2] * 0.9)) for n, parent, p in BONES if 'Jaw' not in n)
+"""The woman's skeleton: smaller, no jaw, two bones of her own, and every bone at another handle than the man's (as the game's)."""
+WOMAN_NAMES = [b[0] for b in WOMAN_BONES]
 CLIPS = ('jog lower', 'jog upper', 'run lower', 'run upper', 'walk lower', 'walk upper', 'crouch walk', 'sitting chair', 'idle_stand_normal')
 
 
@@ -57,31 +61,35 @@ def _string(s): return (s + '\n').encode('latin-1')
 def _chunk(cid, body): return struct.pack('<HI', cid, 6 + len(body)) + body
 
 
-def locals_():
+def locals_(bones=BONES):
     """Each bone's place and turn from its parent, as the file stores them."""
-    at = {n: np.array(p, float) for n, _, p in BONES}
+    at = {n: np.array(p, float) for n, _, p in bones}
     out = []
-    for h, (n, parent, _) in enumerate(BONES):
+    for h, (n, parent, _) in enumerate(bones):
         if parent is None: out.append((n, h, tuple(at[n]), world_turn(n))); continue
         pq = world_turn(parent)
         out.append((n, h, tuple(qrot(qinv(pq), at[n] - at[parent])), qmul(qinv(pq), world_turn(n))))
     return out
 
 
-def clip_tracks():
+def clip_tracks(names=NAMES):
     """Each clip's keys: its upper half swings the right arm forward and bends the spine; its lower half lifts the left thigh."""
-    upper = {NAMES.index('Bip01 R UpperArm'): [(0, quat((1, 0, 0), 0)), (0.5, quat((1, 0, 0), -50)), (1, quat((1, 0, 0), 0))],
-             NAMES.index('Bip01 Spine1'): [(0, quat((1, 0, 0), 0)), (0.5, quat((1, 0, 0), 20)), (1, quat((1, 0, 0), 0))]}
-    lower = {NAMES.index('Bip01 L Thigh'): [(0, quat((1, 0, 0), 0)), (0.5, quat((1, 0, 0), -30)), (1, quat((1, 0, 0), 0))]}
+    upper = {names.index('Bip01 R UpperArm'): [(0, quat((1, 0, 0), 0)), (0.5, quat((1, 0, 0), -50)), (1, quat((1, 0, 0), 0))],
+             names.index('Bip01 Spine1'): [(0, quat((1, 0, 0), 0)), (0.5, quat((1, 0, 0), 20)), (1, quat((1, 0, 0), 0))]}
+    lower = {names.index('Bip01 L Thigh'): [(0, quat((1, 0, 0), 0)), (0.5, quat((1, 0, 0), -30)), (1, quat((1, 0, 0), 0))]}
     return {c: lower if 'lower' in c else upper if 'upper' in c else {**upper, **lower} for c in CLIPS}
 
 
-def write_skeleton(path):
+def write_skeleton(path, bones=BONES, clips=None, own_bones=True):
+    """A .skeleton of the bones and their clips (`clips`: {name: {handle: [(time, quaternion)]}}, the rig's nine by default). Without
+    `own_bones`, a file of clips alone, as mods ship: its tracks name the bones by handle."""
+    names = [b[0] for b in bones]
     body = b''
-    for n, h, pos, q in locals_(): body += _chunk(0x2000, _string(n) + struct.pack('<H3f4f', h, *pos, *q))
-    for h, (n, parent, _) in enumerate(BONES):
-        if parent: body += _chunk(0x3000, struct.pack('<HH', h, NAMES.index(parent)))
-    for name, tracks in clip_tracks().items():
+    if own_bones:
+        for n, h, pos, q in locals_(bones): body += _chunk(0x2000, _string(n) + struct.pack('<H3f4f', h, *pos, *q))
+        for h, (n, parent, _) in enumerate(bones):
+            if parent: body += _chunk(0x3000, struct.pack('<HH', h, names.index(parent)))
+    for name, tracks in (clips or clip_tracks(names)).items():
         anim = b''
         for h, keys in tracks.items():
             anim += _chunk(0x4100, struct.pack('<H', h) + b''.join(_chunk(0x4110, struct.pack('<f4f3f', t, *q, 0, 0, 0)) for t, q in keys))
@@ -103,27 +111,28 @@ def box(lo, hi, bone_weights, u):
     return P, N, np.tile([u, 0.5], (8, 1)), T, [bone_weights] * 8
 
 
-def write_mesh(path, boxes, skeleton='male_skeleton.skeleton'):
+def write_mesh(path, boxes, skeleton='male_skeleton.skeleton', names=NAMES):
     """Boxes as one mesh: [(lo, hi, [(bone name, weight)], u)], skinned when any box has weights."""
     P, N, UV, I, W = [], [], [], [], []
     for lo, hi, ws, u in boxes:
-        p, n, uv, t, w = box(lo, hi, [(NAMES.index(b), x) for b, x in ws], u)
+        p, n, uv, t, w = box(lo, hi, [(names.index(b), x) for b, x in ws], u)
         I += [len(np.concatenate(P)) + i if P else i for tri in t for i in tri]; P.append(p); N.append(n); UV.append(uv); W += w
     os.makedirs(os.path.dirname(path), exist_ok=True)
     skinned = any(ws for _, _, ws, _ in boxes)
     ogre_mesh.write(path, np.concatenate(P), np.concatenate(N), np.concatenate(UV), I, skeleton if skinned else None, W if skinned else None)
 
 
-def body_boxes():
+def body_boxes(bones=BONES):
     """A box round each bone from its head to its first child's (a small cube on an end bone), weighted fully to it, each at its own u."""
-    at = {n: np.array(p, float) for n, _, p in BONES}
+    at = {n: np.array(p, float) for n, _, p in bones}
     child = {}
-    for n, parent, _ in BONES: child.setdefault(parent, n)
+    for n, parent, _ in bones:
+        if 'Boob' not in n: child.setdefault(parent, n)
     out = []
-    for i, n in enumerate(NAMES):
+    for i, (n, _, _) in enumerate(bones):
         a, b = at[n], at.get(child.get(n), at[n] + 0.4)
         lo, hi = np.minimum(a, b) - 0.35, np.maximum(a, b) + 0.35
-        out.append((lo, hi, [(n, 1.0)], (i + 0.5) / len(NAMES)))
+        out.append((lo, hi, [(n, 1.0)], (i + 0.5) / len(bones)))
     return out
 
 #endregion
@@ -134,6 +143,8 @@ def write_install(root):
     meshes = os.path.join(root, 'data', 'character', 'meshes')
     write_skeleton(os.path.join(meshes, 'male_skeleton', 'male_skeleton.skeleton'))
     write_mesh(os.path.join(meshes, 'human', 'human_male.mesh'), body_boxes())
+    write_skeleton(os.path.join(meshes, 'female_skeleton', 'female_skeleton.skeleton'), WOMAN_BONES)
+    write_mesh(os.path.join(meshes, 'human', 'human_female.mesh'), body_boxes(WOMAN_BONES), 'female_skeleton.skeleton', WOMAN_NAMES)
     items = os.path.join(root, 'data', 'items')
     cuirass = os.path.join(items, 'test_cuirass.mesh')
     write_mesh(cuirass, [((-1.2, 11.2, -0.8), (1.2, 14.4, 0.8), [('Bip01 Spine1', 0.5), ('Bip01 Spine2', 0.5)], 0.25)])

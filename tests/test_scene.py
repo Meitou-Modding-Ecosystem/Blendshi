@@ -24,6 +24,8 @@ if os.path.isfile(out):
     bpy.ops.wm.open_mainfile(filepath=out, load_ui=True)
     sc = bpy.context.scene; arm = bpy.data.objects.get('Skeleton')
     check(arm is not None and 'Body' in bpy.data.objects, 'the Skeleton and the Body are there')
+    her = bpy.data.objects.get('Skeleton female')
+    check(her is not None and her.hide_viewport and 'walk female' in bpy.data.actions, 'the woman is there, hidden, with her clips')
     check(arm.animation_data.action.name == 'A-pose', f'it opens in the A-pose ({arm.animation_data.action.name})')
     check(sc.frame_start == 1 and sc.frame_end == 30 and sc.render.fps == 30, f'frames 1 to 30 at 30 a second ({sc.frame_start}-{sc.frame_end})')
     check(bpy.context.view_layer.objects.active == arm and arm.select_get(), 'the Skeleton is selected, so the Action Editor shows its action')

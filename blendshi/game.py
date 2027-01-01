@@ -4,6 +4,7 @@ import os, re
 
 MALE_MESH = ('data', 'character', 'meshes', 'human', 'human_male.mesh')
 MALE_SKELETON = ('data', 'character', 'meshes', 'male_skeleton', 'male_skeleton.skeleton')
+FEMALE_MESH = ('data', 'character', 'meshes', 'human', 'human_female.mesh')
 FEMALE_SKELETON = ('data', 'character', 'meshes', 'female_skeleton', 'female_skeleton.skeleton')
 
 

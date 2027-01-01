@@ -17,6 +17,21 @@ def own_leg(bone, p, spans):
     return bone.replace(' R ', ' L ') if p.x > 0 else bone.replace(' L ', ' R ')
 
 
+def vertex_weights(ob, place, spans):
+    """Each vertex's bones as the game gets them: at most four, the jaw's on the head, one leg's below the crotch (own_leg), adding to 1; a
+    vertex with none on Bip01 Spine1. Returns ({vertex index: [[bone, weight]]}, how many had none, how many were taken off the other leg)."""
+    names = {g.index: g.name for g in ob.vertex_groups if not g.name.startswith('kenshi ')}
+    weights, empty, moved = {}, 0, 0
+    for v in ob.data.vertices:
+        ws = sorted(((g.weight, names[g.group].replace('Jaw', 'Head')) for g in v.groups if g.weight > 0.001 and g.group in names), reverse=True)[:4]
+        if not ws: empty += 1; ws = [(1.0, 'Bip01 Spine1')]
+        own = {}
+        for w, b in ws: b = own_leg(b, place @ v.co, spans); own[b] = own.get(b, 0) + w
+        moved += set(own) != {b for _, b in ws}
+        total = sum(own.values()); weights[v.index] = [[b, round(w / total, 4)] for b, w in own.items()]
+    return weights, empty, moved
+
+
 def pieces(): return [o for o in bpy.data.objects if o.type == 'MESH' and 'fit' in o]
 
 
@@ -29,16 +44,10 @@ def export(folder, only=None):
     lines = []
     for ob in [o for o in pieces() if only is None or o in only]:
         me = ob.data; me.calc_loop_triangles()
-        names = {g.index: g.name for g in ob.vertex_groups if not g.name.startswith('kenshi ')}; uv = me.uv_layers.active.data; cn = me.corner_normals
+        uv = me.uv_layers.active.data; cn = me.corner_normals
         place = bpy.data.objects[bind.SKELETON].matrix_world.inverted() @ ob.matrix_world; turn = place.to_3x3().inverted().transposed()
-        weights, empty, moved, spans = {}, 0, 0, bool(ob.get('spans legs'))
-        for v in me.vertices:
-            ws = sorted(((g.weight, names[g.group].replace('Jaw', 'Head')) for g in v.groups if g.weight > 0.001 and g.group in names), reverse=True)[:4]
-            if not ws: empty += 1; ws = [(1.0, 'Bip01 Spine1')]
-            own = {}
-            for w, b in ws: b = own_leg(b, place @ v.co, spans); own[b] = own.get(b, 0) + w
-            moved += set(own) != {b for _, b in ws}
-            total = sum(own.values()); weights[v.index] = [[b, round(w / total, 4)] for b, w in own.items()]
+        spans = bool(ob.get('spans legs'))
+        weights, empty, moved = vertex_weights(ob, place, spans)
         tris = []
         for t in me.loop_triangles:
             tri = []

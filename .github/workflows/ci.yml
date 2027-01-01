@@ -40,7 +40,7 @@ jobs:
         run: '"$BLENDER/blender" --factory-startup --command extension validate blendshi'
       - name: It registers in Blender
         run: |
-          "$BLENDER/blender" -b --factory-startup --python-exit-code 1 --python-expr "import sys; sys.path.insert(0, '.'); import blendshi, bpy; blendshi.register(); assert hasattr(bpy.ops.blendshi, 'build_rig') and hasattr(bpy.ops.blendshi, 'import_look') and hasattr(bpy.ops.blendshi, 'export_clip') and hasattr(bpy.ops.blendshi, 'check_armour') and hasattr(bpy.ops.blendshi, 'fit_race') and hasattr(bpy.ops.blendshi, 'tattoo_add') and hasattr(bpy.types.Object, 'kenshi_hide_body'); blendshi.unregister(); print('registered')"
+          "$BLENDER/blender" -b --factory-startup --python-exit-code 1 --python-expr "import sys; sys.path.insert(0, '.'); import blendshi, bpy; blendshi.register(); assert hasattr(bpy.ops.blendshi, 'build_rig') and hasattr(bpy.ops.blendshi, 'switch_body') and hasattr(bpy.ops.blendshi, 'import_clips') and hasattr(bpy.ops.blendshi, 'import_look') and hasattr(bpy.ops.blendshi, 'export_clip') and hasattr(bpy.ops.blendshi, 'check_armour') and hasattr(bpy.ops.blendshi, 'fit_race') and hasattr(bpy.ops.blendshi, 'tattoo_add') and hasattr(bpy.types.Object, 'kenshi_hide_body'); blendshi.unregister(); print('registered')"
       - name: Bake textures
         run: '"$BLENDER/blender" -b --factory-startup --python-exit-code 1 --python tests/test_bake.py'
       - name: Import from Kenshi
@@ -53,6 +53,10 @@ jobs:
         run: '"$BLENDER/blender" -b --factory-startup --python-exit-code 1 --python tests/test_tattoo.py'
       - name: The built scene
         run: '"$BLENDER/blender" -b --factory-startup --python-exit-code 1 --python tests/test_scene.py'
+      - name: The man and the woman
+        run: '"$BLENDER/blender" -b --factory-startup --python-exit-code 1 --python tests/test_woman.py'
+      - name: Import clips
+        run: '"$BLENDER/blender" -b --factory-startup --python-exit-code 1 --python tests/test_clip_import.py'
       - name: Motion Lab
         run: |
           git init -q motionlab && cd motionlab
@@ -111,6 +115,10 @@ jobs:
         run: '"$BLENDER/blender" -b --factory-startup --python-exit-code 1 --python tests/test_tattoo.py'
       - name: The built scene
         run: '"$BLENDER/blender" -b --factory-startup --python-exit-code 1 --python tests/test_scene.py'
+      - name: The man and the woman
+        run: '"$BLENDER/blender" -b --factory-startup --python-exit-code 1 --python tests/test_woman.py'
+      - name: Import clips
+        run: '"$BLENDER/blender" -b --factory-startup --python-exit-code 1 --python tests/test_clip_import.py'
       - name: Motion Lab
         run: |
           git init -q motionlab && cd motionlab

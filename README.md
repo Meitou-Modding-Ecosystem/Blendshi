@@ -12,8 +12,12 @@ Blender 4.2 or newer. GPL-3.0-or-later. Nothing of the game ships with Blendshi:
 ## What it does
 
 - **Build the scene** from your Kenshi install: the man with the game's skin, his 30-bone `Bip01` skeleton, an A-pose, a T-pose, and the
-  game's walk, jog, run, idle, crouch walk and sitting animations to check a fit with. Use the Kenshi tab's button, or
-  `scripts/build_scene.py` from a command line.
+  game's walk, jog, run, idle, crouch walk and sitting animations to check a fit with; the woman likewise, on her own skeleton. Use the
+  Kenshi tab's button, or `scripts/build_scene.py` from a command line.
+- **Show the woman** with one click: she plays the same clip, and each bound piece shows on her as Export to Kenshi writes it for women.
+  Click again for the man ([guide](docs/guide.md#the-man-and-the-woman)).
+- **Import clips from a .skeleton**: any Kenshi animation file's clips as actions on the man or the woman, a mod's too (Kenshi Animations,
+  RTW Extensions), to play a piece through them or to edit a clip ([guide](docs/guide.md#import-clips-from-a-skeleton)).
 - **Bind** pieces worn (weights from the man's skin, kept to each limb, smoothed) or rigid on one bone. Then **ease** them where the
   animations stretch them and **keep them out of the body**. Edit Mode tools fix single parts: hold stiff, rigid on a bone, weights from
   neighbours, blend on bones, restore from the source `.glb`.
@@ -74,8 +78,9 @@ git clone https://github.com/Meitou-Modding-Ecosystem/Blendshi $Blendshi
 & $Blender -b --factory-startup --python "$Blendshi\scripts\build_scene.py" -- "$Out\kenshi-rig.blend"
 ```
 
-Add the Kenshi folder after the file name if Blendshi doesn't find it: `-- "$Out\kenshi-rig.blend" "D:\Games\Kenshi"`. The script needs no
-installed add-on: it uses the copy in the repo.
+Add the Kenshi folder after the file name if Blendshi doesn't find it: `-- "$Out\kenshi-rig.blend" "D:\Games\Kenshi"`. Add
+`--clips "<file>.skeleton;<file>.skeleton"` to bring other animation files' clips too (Import clips below). The script needs no installed
+add-on: it uses the copy in the repo.
 
 ### 3. What the scene has
 
@@ -85,6 +90,8 @@ Both ways give the same scene:
 - **Body**: the man, skinned to it, with the game's skin.
 - **Actions**: `A-pose` (showing; the upper arms 45° down from straight out and 10° forward), `T-pose`, and the game's jog, run, walk,
   crouch walk, sitting chair and idle_stand_normal.
+- **Skeleton female** and **Body female**: the woman, hidden, with the same poses and clips as actions named `<name> female`. The Kenshi
+  tab's **Show the woman** shows her in place of the man.
 - **The timeline at the bottom is the Dope Sheet's Action Editor**, so the Skeleton's action and its keyframes are in view. Pick a pose
   or clip in its action menu (beside *New*), then press Space or the play button: the frame range is 1 to 30, so it plays at once, at the
   game's 30 frames a second.
@@ -125,6 +132,8 @@ CI runs these in Blender 4.2 and 5.0. None needs a Kenshi install: `tests/fake_k
 | `tests/test_race.py` | Fit as a race against a stand-in fitter. |
 | `fitter/RaceImport.Tests` | The race fitter, its limb import and part maps (`dotnet test fitter/Fitter.slnx`). |
 | `tests/test_export_clip.py` | Export clip to Kenshi through Motion Lab. |
+| `tests/test_woman.py` | The woman: her body, poses and clips, and Show the woman with a bound piece against its export. |
+| `tests/test_clip_import.py` | Import clips from made-up mod files, with bones and without, for the man and the woman. |
 
 Run one with `& $Blender -b --factory-startup --python-exit-code 1 --python "$Blendshi\tests\test_tattoo.py"`.
 

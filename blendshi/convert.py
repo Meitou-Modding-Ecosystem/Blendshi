@@ -73,6 +73,30 @@ def clearance(on_man, at, bodies, sex, bones):
     return np.zeros(3) if now >= want else way * ((want - now) * torso)
 
 
+class Wearers:
+    """The man and the woman as the game has them (skeletons and bodies), to place a vertex of a piece made on the man on either."""
+    def __init__(self, kenshi):
+        self.male = Skeleton(game.path(kenshi, game.MALE_SKELETON)); self.female = Skeleton(game.path(kenshi, game.FEMALE_SKELETON))
+        meshes = os.path.join(kenshi, 'data', 'character', 'meshes', 'human')
+        self.bodies = {s: Body(os.path.join(meshes, f'human_{s}.mesh')) for s in ('male', 'female')}
+        self.undo = {h: m.inverted() for h, m in self.male.world.items()}
+        self.skeletons = {'male': self.male, 'female': self.female}
+
+    def place(self, p, n, bones, spans, sex):
+        """A vertex at `p` with normal `n` (game units, the man's bind pose) and weights `bones` [(bone, weight)] on the wearer: for the woman
+        it moves with its bones' blend of her bind pose over his; then the torso moves out by clearance(). Returns (position, normal)."""
+        p, n = Vector(p), Vector(n)
+        if sex == 'male': at, normal = p, n.normalized()
+        else:
+            move = Matrix(((0,) * 4,) * 4)
+            for b, w in bones:
+                move = move + (self.female.world[self.female.handles[b]] @ self.undo[self.male.handles[b]]) * w
+            at = move @ p; normal = (move.to_3x3() @ n).normalized()
+        clear = clearance(np.array(p), np.array(at), self.bodies, sex, bones)
+        if spans: clear[0] = 0                     # a piece hanging in front of both legs moves out only forward
+        return np.array(at) + clear, normal
+
+
 def glass(rgb, kind):
     """Where the colour map is green glass, as a boolean mask: patches of 60 pixels or more (smaller specks are paint and rust). `lenses`: a
     deep green; `vials`: a bright yellow-green."""
@@ -103,30 +127,15 @@ def convert(name, folder, size, pieces, kenshi, log=print, glow=None, glow_alpha
         fit = json.load(open(fit_path))
         fits.append((fit['tris'], models.index(model), bool(fit.get('spans legs'))))
         if fit.get('hide body'): hides[os.path.basename(fit_path)] = fit['hide body']
-    male = Skeleton(game.path(kenshi, game.MALE_SKELETON)); female = Skeleton(game.path(kenshi, game.FEMALE_SKELETON))
-    meshes = os.path.join(kenshi, 'data', 'character', 'meshes', 'human')
-    bodies = {s: Body(os.path.join(meshes, f'human_{s}.mesh')) for s in ('male', 'female')}
-    undo = {h: m.inverted() for h, m in male.world.items()}
-
-    def retarget(bones):
-        total = Matrix(((0,) * 4,) * 4)
-        for b, w in bones:
-            h = male.handles[b]; total = total + (female.world[female.handles[b]] @ undo[h]) * w
-        return total
-
-    for skeleton, sex in ((male, 'male'), (female, 'female')):
+    wear = Wearers(kenshi)
+    for sex in ('male', 'female'):
+        skeleton = wear.skeletons[sex]
         known, P, N, UV, W, I = {}, [], [], [], [], []
         for tris, slot, spans in fits:
             for tri in tris:
                 for c in tri:
                     bones = [(b, float(w)) for b, w in c['w']]
-                    p, n = Vector(c['p']), Vector(c['n'])
-                    if skeleton is male: at, normal = p, n.normalized()
-                    else:
-                        move = retarget(bones); at = move @ p; normal = (move.to_3x3() @ n).normalized()
-                    clear = clearance(np.array(p), np.array(at), bodies, sex, bones)
-                    if spans: clear[0] = 0                     # a piece hanging in front of both legs moves out only forward
-                    at = np.array(at) + clear
+                    at, normal = wear.place(c['p'], c['n'], bones, spans, sex)
                     uv = ((slot + c['uv'][0]) / len(looks), c['uv'][1])
                     vertex = np.array([*at, *normal, *uv], np.float32)
                     key = vertex.tobytes()

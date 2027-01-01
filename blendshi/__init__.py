@@ -4,7 +4,7 @@
 # game (clip_export.py), hands a body bound here to Kenshi Races' race import (race.py) and lays tattoos on a mesh's texture (tattoo.py).
 import bpy, os, re, tempfile, shutil
 from bpy.props import BoolProperty, EnumProperty, StringProperty
-from . import bake, bind, check, clip_export, convert, export, game, helpers, look, race, rig, tattoo
+from . import bake, bind, check, clip_export, clip_import, convert, export, game, helpers, look, race, rig, tattoo, woman
 
 
 def prefs(context=None):
@@ -25,10 +25,15 @@ class BlendshiPreferences(bpy.types.AddonPreferences):
     motionlab: StringProperty(name='Motion Lab folder', subtype='DIR_PATH',
         description='PZA\'s Kenshi Motion Lab, for Export clip to Kenshi: the folder holding its motionlab package (a clone of the repo). Left '
                     'empty, Blendshi looks in MOTIONLAB, PZA_MOTIONLAB and the installed Motion Lab add-on')
+    extra_clips: StringProperty(name='Extra clip files', default='',
+        description='Kenshi animation files (.skeleton) whose clips come with each rig built, split by ; (a mod\'s, such as Kenshi Animations\' '
+                    'kenshiraces_anims_male.skeleton). They stay on this computer: only the .blend gets the clips')
+
     def draw(self, context):
         self.layout.prop(self, 'kenshi')
         found = game.find(self.kenshi)
         self.layout.label(text=f'Reading: {found}' if found else 'No Kenshi install found: set its folder', icon='CHECKMARK' if found else 'ERROR')
+        self.layout.prop(self, 'extra_clips')
         self.layout.prop(self, 'motionlab')
         lab = clip_export.find(self.motionlab)
         self.layout.label(text=f'Motion Lab: {lab}' if lab else 'No Motion Lab found: Export clip to Kenshi needs it',
@@ -40,8 +45,8 @@ class BlendshiPreferences(bpy.types.AddonPreferences):
 
 class BLENDSHI_OT_build_rig(bpy.types.Operator):
     bl_idname = 'blendshi.build_rig'; bl_label = 'Build the rig'; bl_options = {'REGISTER', 'UNDO'}
-    bl_description = ('Adds the game\'s man, his skeleton, the T-pose, the A-pose and the game\'s animations to this file, read from your Kenshi '
-                      'install. Use a new, empty file (delete the cube)')
+    bl_description = ('Adds the game\'s man and woman, their skeletons, T-poses, A-poses and the game\'s animations to this file, read from your '
+                      'Kenshi install, and the clips of the Extra clip files in the preferences. Use a new, empty file (delete the cube)')
     body: StringProperty(name='Body .glb', subtype='FILE_PATH', default='',
         description='Optional: a .glb of the man with the game\'s skeleton (the Meshy kit\'s) to use instead of the game\'s own body')
 
@@ -49,8 +54,10 @@ class BLENDSHI_OT_build_rig(bpy.types.Operator):
         kenshi = kenshi_folder(context)
         if not kenshi:
             self.report({'ERROR'}, 'No Kenshi install found: set its folder in Blendshi\'s preferences (Edit > Preferences > Add-ons)'); return {'CANCELLED'}
-        try: rig.build(kenshi, bpy.path.abspath(self.body) if self.body else None)
+        try: man = rig.build(kenshi, bpy.path.abspath(self.body) if self.body else None)
         except (RuntimeError, ValueError, OSError) as e: self.report({'ERROR'}, str(e)); return {'CANCELLED'}
+        p = prefs(context)
+        if p and p.extra_clips: clip_import.load_extra(p.extra_clips, kenshi, man, log=lambda line: self.report({'INFO'}, line))
         self.report({'INFO'}, f'Built the rig from {kenshi}'); return {'FINISHED'}
 
 
@@ -151,18 +158,28 @@ class BLENDSHI_PT_rig(bpy.types.Panel):
             c.label(text=f'Kenshi: {kenshi}' if kenshi else 'Kenshi not found: set it in preferences', icon='NONE' if kenshi else 'ERROR')
             c.operator('blendshi.build_rig')
             return
+        shows = bind.woman_shows()
+        c.operator('blendshi.switch_body', text='Show the man' if shows else 'Show the woman', icon='ARROW_LEFTRIGHT')
+        if shows:
+            c.label(text='The pieces show on her as exported. Bind, edit and export on the man', icon='INFO')
+            c.operator('blendshi.check_armour', text='Check the armour')
+            c.operator('blendshi.import_clips', text='Import clips from a .skeleton')
+            c.operator('blendshi.export_clip', text='Export clip to Kenshi')
+            return
+        c.separator()
         c.operator('blendshi.to_kenshi', text='Export to Kenshi')
         c.operator('blendshi.export', text='Export pieces (.json and .glb)')
         c.separator()
         c.operator('blendshi.import_look', text='Import from Kenshi')
         c.operator('blendshi.check_armour', text='Check the armour')
+        c.operator('blendshi.import_clips', text='Import clips from a .skeleton')
         c.operator('blendshi.export_clip', text='Export clip to Kenshi')
         c.separator()
         c.operator('blendshi.fit_race', text='Fit as a race')
 
 
 CLASSES = (BlendshiPreferences, BLENDSHI_OT_build_rig, BLENDSHI_OT_export, BLENDSHI_OT_to_kenshi, BLENDSHI_OT_load_fit, *helpers.CLASSES, *bake.CLASSES,
-           *look.CLASSES, *check.CLASSES, *clip_export.CLASSES, *race.CLASSES, *tattoo.CLASSES, BLENDSHI_PT_rig)
+           *look.CLASSES, *check.CLASSES, *clip_export.CLASSES, *race.CLASSES, *tattoo.CLASSES, *woman.CLASSES, *clip_import.CLASSES, BLENDSHI_PT_rig)
 LATE = (BLENDSHI_PT_fix, tattoo.BLENDSHI_PT_tattoo)
 
 
