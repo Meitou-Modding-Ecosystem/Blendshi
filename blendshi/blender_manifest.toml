@@ -1,0 +1,19 @@
+schema_version = "1.0.0"
+
+id = "blendshi"
+version = "0.15.0"
+name = "Blendshi"
+tagline = "Make Kenshi armour: fit, weight and export it for the game"
+maintainer = "Meitou Modding Ecosystem"
+type = "add-on"
+website = "https://github.com/Meitou-Modding-Ecosystem/Blendshi"
+tags = ["Rigging", "Import-Export"]
+blender_version_min = "4.2.0"
+license = ["SPDX:GPL-3.0-or-later"]
+copyright = ["2026 Meitou Modding Ecosystem", "2026 PZA (Kenshi Motion Lab readers)"]
+
+[permissions]
+files = "Reads Kenshi files; writes armour, clips, races and tattoos"
+
+[build]
+paths_exclude_pattern = ["__pycache__/", "/.git/", "*.zip"]
