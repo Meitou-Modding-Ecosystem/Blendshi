@@ -16,9 +16,6 @@ Download the zip for your system from the [releases](https://github.com/Meitou-M
 `blendshi-<version>-windows-x64.zip`, `-linux-x64`, `-macos-arm64` (Apple silicon) or `-macos-x64` (Intel Macs). Don't unzip it. Each holds
 the race fitter built for that system, so Fit as a race needs nothing else.
 
-Before the first release, take the zips from the newest green run of [CI](https://github.com/Meitou-Modding-Ecosystem/Blendshi/actions/workflows/ci.yml)
-on `beta`: open it and download the `blendshi-extension` artifact (signed in to GitHub). Unzip that download once; it holds the zips.
-
 To build them yourself, see [README.md](README.md#build-the-add-on-from-source). GitHub's *Code > Download ZIP* is not the add-on: Blender
 refuses it.
 
@@ -30,7 +27,17 @@ refuses it.
 
 Blendshi is now in Edit > Preferences > Add-ons, and its **Kenshi** tab is in the 3D view's sidebar (N).
 
-To update it, install the newer zip the same way. To remove it, use Edit > Preferences > Add-ons > Blendshi > Uninstall.
+To update it, install the newer zip the same way, or get updates inside Blender (below). To remove it, use Edit > Preferences > Add-ons >
+Blendshi > Uninstall.
+
+### Get updates inside Blender
+
+Instead of downloading zips, add Blendshi's releases as a repository; Blender then installs the build for your system and offers each new
+version:
+
+1. Edit > Preferences > Get Extensions, open **Repositories** at the top right and pick **+ > Add Remote Repository**.
+2. URL: `https://github.com/Meitou-Modding-Ecosystem/Blendshi/releases/latest/download/index.json`. Tick **Check for Updates on Startup**.
+3. Search for Blendshi in Get Extensions and click **Install**. New versions show there as updates.
 
 ## 3. Optional settings
 
