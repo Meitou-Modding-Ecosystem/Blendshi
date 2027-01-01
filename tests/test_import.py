@@ -1,13 +1,14 @@
 # Import from Kenshi on a made-up install (fake_kenshi.py), no game needed: a worn item bends with the bones as the game skins it, a weapon
 # sits on Bip01 Prop2 at its offset through a clip, hair comes with the look, the body hides what the items' `hide body` and the part map say,
-# imported items can't be selected or exported, a look made on another machine finds its files here, and wrong files are refused.
+# imported items can't be selected or exported, a look made on another machine finds its files here, a woman's look goes on the woman (who
+# shows, and whose items hide and show with her), and wrong files are refused.
 #   blender -b --factory-startup --python-exit-code 1 --python tests/test_import.py
 import bpy, json, os, struct, sys, tempfile, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import fake_kenshi
 import blendshi
-from blendshi import bind, clips, export, look, rig
+from blendshi import bind, check as armour, clips, export, look, rig, woman
 from mathutils import Matrix, Vector
 
 FAIL = []
@@ -187,7 +188,7 @@ check(head_in and head_in[0].from_node.type == 'VECT_MATH' and head_in[0].from_n
 picks = [n for n in nodes if n.type == 'MIX' and n.inputs['Factor'].links and n.inputs['Factor'].links[0].from_node.type == 'MATH']
 check(len(picks) == 2 and all(n.inputs['Factor'].links[0].from_node.operation == 'GREATER_THAN' for n in picks),
       'colour and alpha switch to the head\'s above y 1')
-bpy.data.objects['Body'].hide_set(False)
+check(bpy.data.objects['Body'].hide_get() and bpy.data.objects['Body'].get(look.OWN_BODY), 'the race\'s own body hides the man\'s')
 
 def refused(path, words, what):
     try: look.import_look(path, root); check(False, what)
@@ -199,10 +200,76 @@ refused(look_file(os.path.join(root, 'newer.json'), version=2), ['newer', 'updat
 refused(look_file(os.path.join(root, 'nobone.json'), parts=[{'kind': 'attached', 'mesh': files['blade']}]), ['bone'], 'an attached part without a bone is refused')
 refused(look_file(os.path.join(root, 'badscale.json'), parts=[{'kind': 'attached', 'mesh': files['blade'], 'bone': 'Bip01 Prop2', **OFFSET,
                                                                'scale': [1, 2]}]), ['scale'], 'a scale that isn\'t [x, y, z] is refused')
-female = os.path.join(root, 'data', 'character', 'meshes', 'female_skeleton', 'female_skeleton.skeleton')
-fake_kenshi.write_skeleton(female)
-refused(look_file(os.path.join(root, 'female.json'), race={'id': 'test', 'name': 'Greenlander', 'sex': 'female', 'skeleton': female}),
-        ['female_skeleton', 'male_skeleton'], 'a character on another skeleton than the rig\'s is refused')
+robot = os.path.join(root, 'data', 'character', 'meshes', 'robot_skeleton', 'robot_skeleton.skeleton')
+fake_kenshi.write_skeleton(robot)
+refused(look_file(os.path.join(root, 'robot.json'), race={'id': 'test', 'name': 'Robot', 'sex': 'male', 'skeleton': robot}),
+        ['robot_skeleton', 'male_skeleton', 'female_skeleton'], 'a character on neither body\'s skeleton is refused')
+
+# A woman's look goes on the woman, who shows: her worn item bends with her bones, her weapon sits on her Bip01 Prop2, her body hides what
+# they hide, and the man's body the last look hid is shown again
+her_look = look_file(os.path.join(root, 'woman.json'), race={'id': 'test', 'name': 'Greenlander', 'sex': 'female', 'skeleton': files['woman_skeleton']},
+                     parts=[{'kind': 'skinned', 'item': 'Her Cuirass', 'slot': 'shirt', 'mesh': files['woman_cuirass'],
+                             'textures': {'diffuse': files['diffuse'], 'normal': None}, 'hideBody': ['pelvis']},
+                            {'kind': 'attached', 'item': 'Her Katana', 'slot': 'weapon', 'mesh': files['blade'], 'bone': 'Bip01 Prop2', **OFFSET}])
+check(not bind.woman_shows(), 'the man shows before')
+added, lines = look.import_look(her_look, root)
+for line in lines: print('     ' + line)
+her, her_body = bpy.data.objects[bind.WOMAN_SKELETON], bpy.data.objects[bind.WOMAN_BODY]
+by = {o[look.LOOK]: o for o in added}
+check(bind.woman_shows() and bind.shown_rig() == (her, her_body), 'importing a woman\'s look shows the woman')
+check(set(by) == {'Her Cuirass', 'Her Katana'} and all(o.parent == her for o in added), f'her items are on her skeleton ({sorted(by)})')
+check(set(bpy.data.collections[look.COLLECTION].objects) == set(added), 'they replace the last look')
+man_body = bpy.data.objects['Body']
+check(not man_body.hide_get() and look.OWN_BODY not in man_body, 'the man\'s body the last look hid is shown again (behind the switch)')
+her_cuirass, her_katana = by['Her Cuirass'], by['Her Katana']
+her_model = look.model_of(files['woman_cuirass'], files['woman_skeleton'])
+her_bind = clips.read(files['woman_skeleton'], specs=())['bind']
+her.data.pose_position = 'REST'; bpy.context.view_layer.update()
+rest = evaluated(her_cuirass); want = [her.matrix_world @ blender(v * 10) for v in her_model.verts]
+check(apart(rest, want) < 1e-5, f'her worn item stands where the game stores it ({apart(rest, want):.2e} m)')
+at_rest = her.matrix_world @ look.attached_matrix(her_bind, {'bone': 'Bip01 Prop2', **OFFSET})
+check(matrices_apart(her_katana.matrix_world, at_rest) < 1e-5, 'her weapon sits on her Bip01 Prop2 at its offset')
+her.data.pose_position = 'POSE'
+her_walk = clips.read(files['woman_skeleton'], specs=('walk lower+walk upper',))['clips']['walk lower+walk upper']['frames']
+her.animation_data.action = bpy.data.actions['walk female']; bpy.context.scene.frame_set(frame + 1)
+moves = {n: look.bind_matrix(her_walk[frame][n]) @ look.bind_matrix(her_bind[n]).inverted() for n in her_model.skeleton.names}
+want = []
+for v, joints, weights in zip(her_model.verts, her_model.joints, her_model.weights):
+    g = Vector(v * 10); p = Vector()
+    for j, w in zip(joints, weights):
+        if w > 0: p += float(w) * (moves[her_model.skeleton.names[j]] @ g)
+    want.append(her.matrix_world @ blender(p))
+posed = evaluated(her_cuirass)
+check(apart(posed, rest) > 0.01 and apart(posed, want) < 1e-4, f'it bends with her clip as the game skins it ({apart(posed, want):.2e} m)')
+regions = her_body.data.attributes[bind.REGION_OF].data
+group = her_body.vertex_groups[bind.HIDDEN_REGIONS].index
+hidden = {i for i, v in enumerate(her_body.data.vertices) if any(g.group == group for g in v.groups)}
+check(hidden and all(regions[i].value == pelvis for i in hidden), f'her body hides the pelvis her item hides ({len(hidden)} vertices)')
+mask = her_body.vertex_groups[look.PARTS_MASK].index
+masked = {i for i, v in enumerate(her_body.data.vertices) if any(g.group == mask for g in v.groups)}
+left = {i for i, (u, _) in enumerate(look.body_uvs(her_body)) if u < 0.5}
+check(masked == left and masked, f'and the part map\'s red half ({len(masked)} of {len(her_body.data.vertices)} vertices)')
+found, _, _ = armour.check(bpy.context, step=10)
+check(set(found.checked) == {'Her Cuirass', 'Her Katana'}, f'Check the armour checks her items on her ({found.checked})')
+
+# Her items hide with her and show again with her
+woman.show('male', root)
+check(all(o.hide_viewport and o.hide_render for o in added) and not man_body.hide_viewport, 'showing the man hides her items')
+woman.show('female', root)
+check(not any(o.hide_viewport or o.hide_render for o in added) and not any(woman.HER_HIDDEN in o for o in bpy.data.objects),
+      'showing her again shows them, no marks left')
+
+# A man's look again: the man shows, her items are gone and her body hides nothing the look hid
+added, _ = look.import_look(path, root)
+check(not bind.woman_shows() and all(o.parent == arm for o in added), 'a man\'s look shows the man again, on him')
+check('Her Cuirass' not in bpy.data.objects and not any(her_body.vertex_groups[look.PARTS_MASK].index == g.group
+      for v in her_body.data.vertices for g in v.groups), 'her items are gone, and her part-map mask is cleared')
+
+# A rig built before the woman gets her from a woman's look
+for n in (bind.WOMAN_BODY, bind.WOMAN_SKELETON): bpy.data.objects.remove(bpy.data.objects[n])
+added, _ = look.import_look(her_look, root)
+check(bind.woman_shows() and all(o.parent == bpy.data.objects[bind.WOMAN_SKELETON] for o in added) and len(added) == 2,
+      'a rig without the woman gets her, dressed')
 
 blendshi.unregister()
 print(f'{len(FAIL)} failed' if FAIL else 'all passed')

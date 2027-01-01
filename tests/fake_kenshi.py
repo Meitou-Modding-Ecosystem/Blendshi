@@ -1,6 +1,6 @@
 # A made-up Kenshi install for the tests that need no game: a man of boxes on a skeleton with the game's 30 bone names (made-up places, a few
 # bones turned so the tests see turns carried through), a smaller woman on her own skeleton, the rig's nine clips, and the files a look names:
-# a worn item, a weapon, hair, their textures and a part map. Nothing in it is the game's.
+# a worn item (and the woman's), a weapon, hair, their textures and a part map. Nothing in it is the game's.
 import math, os, struct, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -148,6 +148,9 @@ def write_install(root):
     items = os.path.join(root, 'data', 'items')
     cuirass = os.path.join(items, 'test_cuirass.mesh')
     write_mesh(cuirass, [((-1.2, 11.2, -0.8), (1.2, 14.4, 0.8), [('Bip01 Spine1', 0.5), ('Bip01 Spine2', 0.5)], 0.25)])
+    woman_cuirass = os.path.join(items, 'test_cuirass_female.mesh')
+    write_mesh(woman_cuirass, [((-1.1, 10.4, -0.7), (1.1, 13.4, 0.7), [('Bip01 Spine1', 0.5), ('Bip01 Spine2', 0.5)], 0.25)],
+               'female_skeleton.skeleton', WOMAN_NAMES)
     blade = os.path.join(items, 'test_blade.mesh')
     write_mesh(blade, [((-0.1, -0.2, -0.05), (0.1, 7.0, 0.05), [], 0.75)])
     hair = os.path.join(root, 'data', 'character', 'hair', 'test_hair.mesh')
@@ -157,4 +160,5 @@ def write_install(root):
     diffuse_dds, normal_dds = os.path.join(items, 'test_d.dds'), os.path.join(items, 'test_n.dds')
     dds.write(colour, diffuse_dds, True); dds.write(normal, normal_dds, False)
     return {'skeleton': os.path.join(meshes, 'male_skeleton', 'male_skeleton.skeleton'), 'cuirass': cuirass, 'blade': blade, 'hair': hair,
-            'diffuse': diffuse_dds, 'normal': normal_dds}
+            'diffuse': diffuse_dds, 'normal': normal_dds,
+            'woman_skeleton': os.path.join(meshes, 'female_skeleton', 'female_skeleton.skeleton'), 'woman_cuirass': woman_cuirass}

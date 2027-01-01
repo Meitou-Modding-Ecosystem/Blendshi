@@ -43,7 +43,7 @@ Two features need a tool from outside this repo. Everything above works without 
 
 - **Export clip to Kenshi** writes an action as the game's animation file through PZA's Kenshi Motion Lab
   ([guide](docs/guide.md#export-clip-to-kenshi)).
-- **Import from Kenshi** puts a character's worn items from the game on the rig, from a look file made with Meitou
+- **Import from Kenshi** puts a character's worn items from the game on the man or the woman, from a look file made with Meitou
   ([guide](docs/guide.md#import-from-kenshi)).
 
 ## Set up
@@ -127,7 +127,7 @@ CI runs these in Blender 4.2 and 5.0. None needs a Kenshi install: `tests/fake_k
 | `tests/test_scene.py` | `scripts/build_scene.py`'s scene: the A-pose, frames 1 to 30, the Action Editor in the timeline. |
 | `tests/test_tattoo.py` | Tattoos on made-up meshes: placing, curving, transparent PNGs, painting in and the Meitoos export. |
 | `tests/test_bake.py` | Baking made-up pieces, and a high poly onto a low poly. |
-| `tests/test_import.py` | Import from Kenshi on the made-up install. |
+| `tests/test_import.py` | Import from Kenshi on the made-up install, for the man and the woman. |
 | `tests/test_check.py` | Check the armour with made-up pieces and a blade. |
 | `tests/test_race.py` | Fit as a race against a stand-in fitter. |
 | `fitter/RaceImport.Tests` | The race fitter, its limb import and part maps (`dotnet test fitter/Fitter.slnx`). |

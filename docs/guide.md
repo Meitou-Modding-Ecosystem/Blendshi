@@ -63,9 +63,9 @@ A-pose). Each bound piece shows on her as Export to Kenshi writes its woman's me
 torso out of her skin. **Show the man** brings back just what was shown.
 
 The pieces on her are copies to look at (collection `Kenshi woman`), made again at each switch and dropped when the man shows: bind, edit
-and export on the man. While she shows, the Bind panel waits and the tab offers only Check the armour (which then measures against her),
-Import clips and Export clip to Kenshi (which then writes her skeleton's action; pick the `human_female` race). Her body hides the same
-regions and part-map parts as his. A file built before Blendshi had the woman gets her at the first click.
+and export on the man. While she shows, the Bind panel waits and the tab offers only Import from Kenshi, Check the armour (which then
+measures against her), Import clips and Export clip to Kenshi (which then writes her skeleton's action; pick the `human_female` race). Her
+body hides the same regions and part-map parts as his. A woman's look from Import from Kenshi goes on her and shows her. A file built before Blendshi had the woman gets her at the first click.
 
 ## Import clips from a .skeleton
 
@@ -107,11 +107,12 @@ Then, with the rig built, click **Import from Kenshi** in the Kenshi tab and pic
 - Each item has the game's colour and normal textures (and its colour tint, if it has one); the race's own body has its head's too.
 - The Body hides what the items hide: their `hide body` regions, and their `hide parts` through the race's part map.
 - **Hair and beard** (on by default) brings the race's hair and beard. **The race's own body** brings its body and head and hides the rig's
-  man; the items' hidden parts then show on neither.
+  man or woman; the items' hidden parts then show on neither.
 - **Replace the last look** (on by default) removes what was imported before.
 
-The items go into the **Kenshi look** collection (hide it there). They can't be selected, bound or exported. The rig is the man's, so the
-look must be a character on `male_skeleton`; a woman or a race on another skeleton is refused. A look made on another machine finds its
+The items go into the **Kenshi look** collection (hide it there). They can't be selected, bound or exported. A man's look (on
+`male_skeleton`) goes on the man and a woman's (on `female_skeleton`) on the woman, and the body it is for shows, as **Show the woman** and
+**Show the man** show it; her items hide and show with her. A race on another skeleton is refused. A look made on another machine finds its
 files in your Kenshi folder; a file that is gone, or a bone the rig lacks, is skipped and named in the report (Info bar).
 
 ## Check the armour
