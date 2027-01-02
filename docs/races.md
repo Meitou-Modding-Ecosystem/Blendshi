@@ -246,7 +246,11 @@ front middle, theirs reached 16.28). On the male rig the front inside a coat's o
 middle, the V 0.6 wide either side at the top (`HumanRig.CollarV`), as the Dustcoat's lapels cross about 1 below it and the hidden chest
 showed the coat's dark lining in the V (**Observed**, Cheropon man). The female rig has none: her coats close at her chest part's top, and
 the V let the Cheropon woman's fur through the female Dustcoat's bodice. Growing across bones gave the hanging
-forearms and hands the hip band, which jackets hide (**Observed**, Owlkind woman: holes at the elbows under a jacket).
+forearms and hands the hip band, which jackets hide (**Observed**, Owlkind woman: holes at the elbows under a jacket). Down an upper arm a part
+ends where the human's own does: a fitted vertex carried by `Bip01 L UpperArm` or `R UpperArm` more than 0.1 below the lowest human vertex
+of its part on that bone takes none (`PartMap.LimbBones`), as the growth carried the upper-arm band about 0.7 further down the arm than the
+human's, past a short sleeve's hem (**Observed**, midnight Crevan woman in the Impaler's Armored Cuirass [light], `hide parts` 7: the arm
+missing below the sleeve; the human woman's band ends 14.25 up, hers reached 13.5).
 
 **Observed** (`MaleMask_Default.png`, 256², sampled at `human_male.mesh` uvs as the game samples them): 642 of 15,504 vertices have a part:
 red the upper chest and shoulder tops, white bands round the upper arms, green the belly front. `hide parts` in the base data (rebirth.mod):

@@ -36,6 +36,12 @@ public static class PartMap
     const float Above = 0.1f;
 
     /// <summary>
+    /// The bones whose parts end where the human's own do down the bone (the upper arms): <see cref="Grow"/> widens a part for a bulkier body,
+    /// but down a hanging arm it carried the upper-arm band past a short sleeve's hem, and the arm under it went missing.
+    /// </summary>
+    public static readonly string[] LimbBones = ["Bip01 L UpperArm", "Bip01 R UpperArm"];
+
+    /// <summary>
     /// How wide either side of the middle a coat's open V is at the human part's top (game units); it narrows to nothing at its depth
     /// (<see cref="HumanRig.CollarV"/>, <see cref="AboveTop"/>).
     /// </summary>
@@ -80,10 +86,21 @@ public static class PartMap
     /// <see cref="BarePath"/> too.
     /// </summary>
     public static int Write(string path, Vector3[] positions, Vector2[] uvs, ushort[] bones, HumanBody human, Rgba humanMap, bool[] membrane,
-        bool[]? unhidden, bool[]? onHead, bool wide, float collarV)
+        bool[]? unhidden, bool[]? onHead, bool wide, float collarV) =>
+        Write(path, positions, uvs, bones, human, humanMap, membrane, unhidden, onHead, wide, collarV, []);
+
+    /// <summary>
+    /// <see cref="Write(string, Vector3[], Vector2[], ushort[], HumanBody, Rgba, bool[], bool[], bool[], bool, float)"/> with the vertices
+    /// carried by the <paramref name="limbs"/> (bone handles, <see cref="LimbBones"/>) in no part more than <see cref="Above"/> below the lowest
+    /// human vertex on that bone whose own part it is (<see cref="BelowBottom"/>).
+    /// </summary>
+    public static int Write(string path, Vector3[] positions, Vector2[] uvs, ushort[] bones, HumanBody human, Rgba humanMap, bool[] membrane,
+        bool[]? unhidden, bool[]? onHead, bool wide, float collarV, ushort[] limbs)
     {
         var map = new Rgba(wide ? 2 * Side : Side, Side);
-        var parts = Grown(human, humanMap);
+        var own = human.Uvs.Select(uv => Colour(humanMap, uv)).ToArray();
+        var parts = Grown(human, own);
+        var bottoms = Bottoms(human, own, limbs);
         var byBone = Enumerable.Range(0, human.Positions.Length).GroupBy(v => human.Bones[v]).ToDictionary(g => g.Key, g => g.ToArray());
         var all = Enumerable.Range(0, human.Positions.Length).ToArray();
         int marked = 0;
@@ -96,6 +113,7 @@ public static class PartMap
             uint? part = membrane[v] ? Membrane : parts[nearest];
             if (part is not { } colour) continue;
             if (!membrane[v] && AboveTop(positions[v], colour, parts, human.Positions, collarV)) continue;
+            if (!membrane[v] && BelowBottom(positions[v], bones[v], colour, bottoms)) continue;
 
             Set(map, uvs[v], colour);
             marked++;
@@ -109,9 +127,8 @@ public static class PartMap
     /// Each human vertex's part: its own from the map, else that of the nearest vertex with one, carried by the same bone, within
     /// <see cref="Grow"/> (a hanging hand or forearm beside the hip band takes none of it).
     /// </summary>
-    static uint?[] Grown(HumanBody human, Rgba humanMap)
+    static uint?[] Grown(HumanBody human, uint?[] own)
     {
-        var own = human.Uvs.Select(uv => Colour(humanMap, uv)).ToArray();
         var marked = Enumerable.Range(0, own.Length)
             .Where(i => own[i] is not null)
             .GroupBy(i => human.Bones[i])
@@ -131,6 +148,31 @@ public static class PartMap
 
         return grown;
     }
+
+    /// <summary>
+    /// The lowest human vertex of each part carried by each of the <paramref name="limbs"/>, by its own part (<paramref name="own"/>, not grown).
+    /// </summary>
+    public static Dictionary<(ushort Bone, uint Part), float> Bottoms(HumanBody human, uint?[] own, ushort[] limbs)
+    {
+        var bottoms = new Dictionary<(ushort, uint), float>();
+        for (int i = 0; i < own.Length; i++)
+        {
+            if (own[i] is not { } part || !limbs.Contains(human.Bones[i])) continue;
+
+            var key = (human.Bones[i], part);
+            bottoms[key] = MathF.Min(bottoms.GetValueOrDefault(key, float.MaxValue), human.Positions[i].Y);
+        }
+
+        return bottoms;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="point"/>, carried by <paramref name="bone"/>, lies more than <see cref="Above"/> below the lowest human vertex
+    /// of part <paramref name="colour"/> on that bone (<paramref name="bottoms"/>, <see cref="Bottoms"/>): an upper arm below the human's band
+    /// stays shown, as a short sleeve covers no more of it (docs/races.md "Part map"). False for a bone or part with no bottom.
+    /// </summary>
+    public static bool BelowBottom(Vector3 point, ushort bone, uint colour, Dictionary<(ushort Bone, uint Part), float> bottoms) =>
+        bottoms.TryGetValue((bone, colour), out float bottom) && point.Y < bottom - Above;
 
     /// <summary>
     /// Whether <paramref name="point"/> lies more than <see cref="Above"/> above every human vertex of part <paramref name="colour"/> within
