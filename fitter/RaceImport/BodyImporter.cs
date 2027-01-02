@@ -63,8 +63,9 @@ public static class BodyImporter
         var heaviest = mesh.Weights.Select(w => w.MaxBy(p => p.Value).Key).ToArray();
         ushort head = kenshi.Handle(HeadBone);
         bool[] onHead = [.. attached.Select((a, v) => a && heaviest[v] == head && parts.Any(p => p.Spec.Bones.Contains(HeadBone)))];
+        ushort[] limbs = [.. PartMap.LimbBones.Select(kenshi.Handle)];
         int hideable = WritePartMap(kenshiFolder, rig, Path.Combine(outFolder, stem + "_parts.png"), mesh, heaviest, human, sleeved,
-            parts.Length > 0 ? attached : null, onHead);
+            parts.Length > 0 ? attached : null, onHead, limbs);
 
         var min = mesh.Positions.Aggregate(Vector3.Min);
         var max = mesh.Positions.Aggregate(Vector3.Max);
@@ -208,15 +209,15 @@ public static class BodyImporter
 
     /// <summary>
     /// The part map of the fitted mesh from the rig's human one, the <paramref name="attached"/> parts' vertices in none but those
-    /// <paramref name="onHead"/> marks, worn on the head, in <see cref="PartMap.HatPart"/> (and the map as wide as the atlas); returns how many
-    /// vertices got a part.
+    /// <paramref name="onHead"/> marks, worn on the head, in <see cref="PartMap.HatPart"/> (and the map as wide as the atlas), the
+    /// <paramref name="limbs"/>' parts ending where the human's do (<see cref="PartMap.LimbBones"/>); returns how many vertices got a part.
     /// </summary>
     static int WritePartMap(string kenshiFolder, HumanRig rig, string path, SkinnedMesh mesh, ushort[] heaviest, HumanBody human, bool[] sleeved,
-        bool[]? attached, bool[] onHead)
+        bool[]? attached, bool[] onHead, ushort[] limbs)
     {
         var humanMap = Rgba.Decode(File.ReadAllBytes(KenshiSkeleton.GameFile(kenshiFolder, rig.Mask)));
         return PartMap.Write(path, mesh.Positions, mesh.Uvs, heaviest, human, humanMap, sleeved, attached, onHead, attached is not null,
-            rig.CollarV);
+            rig.CollarV, limbs);
     }
 
     /// <summary>

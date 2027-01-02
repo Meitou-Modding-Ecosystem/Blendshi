@@ -46,3 +46,54 @@ public sealed class PartMapTests
         Assert.False(PartMap.AboveTop(new Vector3(0, 14.8f, -0.8f), Chest, Parts, Human, collarV: 1));
     }
 }
+
+/// <summary>
+/// <see cref="PartMap.BelowBottom"/>: an upper arm's part ends where the human's own does down the bone, so a short sleeve's hem leaves no hole
+/// (docs/races.md "Part map").
+/// </summary>
+public sealed class PartMapBottomTests
+{
+    const uint Band = 0xFFFFFF;
+
+    const ushort Arm = 12, Chest = 3;
+
+    /// <summary>
+    /// A human whose arm band spans 14.3 to 15 on the arm's bone, a vertex below it grown into the band, and a chest vertex lower still.
+    /// </summary>
+    static readonly HumanBody Human = new()
+    {
+        Positions = [new(1.6f, 15, 0), new(1.6f, 14.3f, 0), new(1.6f, 13.6f, 0), new(0, 13, 0.8f)],
+        Uvs = [new(0.1f, 0.1f), new(0.1f, 0.1f), new(0.9f, 0.9f), new(0.1f, 0.1f)],
+        Bones = [Arm, Arm, Arm, Chest],
+        Weights = [[], [], [], []],
+        Indices = [],
+    };
+
+    static readonly uint?[] Own = [Band, Band, null, Band];
+
+    [Fact]
+    public void The_bottom_is_the_lowest_own_mark_on_the_limb()
+    {
+        var bottoms = PartMap.Bottoms(Human, Own, [Arm]);
+
+        Assert.Equal(14.3f, bottoms[(Arm, Band)]);
+        Assert.False(bottoms.ContainsKey((Chest, Band)));
+    }
+
+    [Fact]
+    public void An_arm_below_the_band_is_shown_and_within_it_hidden()
+    {
+        var bottoms = PartMap.Bottoms(Human, Own, [Arm]);
+
+        Assert.True(PartMap.BelowBottom(new(1.6f, 13.9f, 0), Arm, Band, bottoms));
+        Assert.False(PartMap.BelowBottom(new(1.6f, 14.25f, 0), Arm, Band, bottoms));
+    }
+
+    [Fact]
+    public void Bones_that_are_no_limb_keep_their_grown_part()
+    {
+        var bottoms = PartMap.Bottoms(Human, Own, [Arm]);
+
+        Assert.False(PartMap.BelowBottom(new(0, 12, 0.8f), Chest, Band, bottoms));
+    }
+}
